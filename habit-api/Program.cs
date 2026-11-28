@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
@@ -99,6 +100,13 @@ await using (var scope = app.Services.CreateAsyncScope())
     app.Services.GetRequiredService<AuthState>().Enabled = await startup.Settings.AnyAsync(item => item.AuthEnabled);
 }
 app.UseForwardedHeaders();
+app.Use(async (context, next) =>
+{
+    // Solo la importación admite un cuerpo grande: un respaldo puede pesar varios MB.
+    if (context.Request.Path == "/api/import" && context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
+        limit.MaxRequestBodySize = Importer.MaxBytes;
+    await next(context);
+});
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.Use(async (context, next) =>
 {
@@ -153,6 +161,7 @@ SessionEndpoints.Map(app);
 PlantEndpoints.Map(app);
 AuthEndpoints.Map(app);
 PushEndpoints.Map(app);
+Importer.Map(app);
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/api/me", async (HabitDb db, CurrentUser current, CancellationToken cancellation) =>
 {

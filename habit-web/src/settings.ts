@@ -49,6 +49,12 @@ import { Store, addDays, shortDay } from './store';
 
       <app-access />
 
+      <h2 class="label">Respaldo de la versión anterior</h2>
+      <p class="hint">Si usabas la versión anterior, exportá el respaldo (.json) desde ella y elegilo acá. Traemos tus libros y tus sesiones cerradas; los repasos arrancan de nuevo en los próximos días.</p>
+      <label class="field">Archivo de respaldo
+        <input type="file" accept="application/json,.json" (change)="importFile($event)">
+      </label>
+
       <h2 class="label">Tus datos</h2>
       <p class="hint">Todo vive en tu servidor, en un solo archivo. Nada se envía a terceros salvo la búsqueda de libros.</p>
     </section>
@@ -70,6 +76,26 @@ export class Settings {
     try {
       await action();
       this.message.set(ok);
+      this.failed.set(false);
+      await this.store.refresh();
+    } catch (error) {
+      this.message.set(messageOf(error));
+      this.failed.set(true);
+    }
+  }
+
+  protected async importFile(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (file.size > 5_000_000) { this.message.set('El archivo pesa más de 5 MB.'); this.failed.set(true); return; }
+    let backup: unknown;
+    try { backup = JSON.parse(await file.text()); }
+    catch { this.message.set('Ese archivo no es un respaldo válido.'); this.failed.set(true); return; }
+    try {
+      const result = await call<{ books: number; sessions: number }>('POST', '/api/import', backup);
+      this.message.set(`Traje ${result.books} libros y ${result.sessions} sesiones. Tus repasos vuelven a empezar en los próximos días.`);
       this.failed.set(false);
       await this.store.refresh();
     } catch (error) {
