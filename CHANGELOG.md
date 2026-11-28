@@ -1,5 +1,31 @@
 # Historial de cambios
 
+## [1.0.0] - 2026-11-28
+
+Rediseño completo: de una app que vivía en el navegador a un monolito propio (ASP.NET Core 10, SQLite y Angular 22) que registra una sesión en segundos.
+
+### Para usar
+
+- **Volcado libre.** Después de leer, escribís o dictás lo que recordás. Se terminó armar preguntas y exámenes a mano.
+- **Repasos que se autocalifican.** A los 2, 3, 5 y 7 días respondés «Lo recordaba» o «Me costó»; si costó, se repite al día siguiente.
+- **Una planta.** Crece con cada día cumplido, se marchita durante cuatro días y, si pasan cinco, queda registrada como una vida y arranca una semilla nueva. Pausas para viajes y enfermedades; los días sin nada para hacer no cuentan.
+- **Libros con datos automáticos.** Búsqueda por título, autor o ISBN en Open Library (y Google Books con clave), escaneo del código de barras y reintento en segundo plano para los libros sin datos.
+- **Recordatorios** diarios a la hora elegida, solo si hay algo para hacer. Requieren HTTPS.
+- **Acceso opcional** con contraseña y segundo factor (Bitwarden, Google Authenticator), códigos de recuperación, varias personas con sus datos separados y recuperación por línea de comandos.
+- **Importador** del respaldo de la versión anterior.
+- Nueva identidad visual, la ficha de préstamo, pensada para el celular y con movimiento reducido respetado.
+
+### Cambios incompatibles
+
+- Los datos ya no viven en el navegador: se guardan en la base SQLite del volumen `data`. Importá tu respaldo anterior desde **Ajustes**.
+- Se quitan la evaluación con IA y sus ocho proveedores, NotebookLM, el token de la app, el cupo diario, el XP y las seis pantallas anteriores. Las variables `HABIT_API_TOKEN`, `HABIT_DAILY_LIMIT`, `HABIT_QUOTA_PATH` y las de los proveedores ya no se leen.
+- El límite de pedidos por minuto sube de 30 a 240.
+
+### Para quien desarrolla
+
+- Proyecto de pruebas `habit-api.Tests` con xUnit (más de 90 pruebas) y pruebas de navegador en Chromium a 390 px.
+- Dependencias nuevas: `WebPush`, las fuentes Courier Prime y Archivo, y EF Core con SQLite.
+
 ## [0.2.0] - 2026-11-21
 
 ### Biblioteca y estudio
@@ -31,5 +57,6 @@ Primera versión de The Dager Habit.
 - Evaluaciones opcionales con IA, descarga de resúmenes y sincronización opcional con NotebookLM Enterprise.
 - Arranque con Docker Compose, CI en GitHub Actions y licencia MIT.
 
+[1.0.0]: https://github.com/matiasdante/dager-habit/releases/tag/v1.0.0
 [0.2.0]: https://github.com/matiasdante/dager-habit/releases/tag/v0.2.0
 [0.1.0]: https://github.com/matiasdante/dager-habit/releases/tag/v0.1.0

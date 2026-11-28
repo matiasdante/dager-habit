@@ -180,6 +180,17 @@ test('busca un libro en el catálogo y lo agrega con un toque', { skip: Boolean(
   await visible(page.getByText('pág. 0 de 174'));
 });
 
+test('trae un respaldo de la versión anterior y avisa cuánto importó', async t => {
+  const page = await open(t);
+  await tab(page, 'Ajustes').click();
+  const backup = { version: 1, books: [{ id: 'x', title: 'Libro viejo', author: 'Autora', totalPages: 120, page: 30 }],
+    study: { sessions: [{ id: 's', bookId: 'x', step: 'done', recall: 'Lo que recordaba', exam: ['¿Qué?'], closedOn: '2026-11-15' }], attempts: [] } };
+  await page.getByLabel('Archivo de respaldo').setInputFiles({ name: 'respaldo.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+  await visible(page.getByText(/Traje 1 libros y 1 sesiones/));
+  await page.getByLabel('Archivo de respaldo').setInputFiles({ name: 'roto.json', mimeType: 'application/json', buffer: Buffer.from('{no es json') });
+  await visible(page.getByText('Ese archivo no es un respaldo válido.'));
+});
+
 test('activa el acceso con contraseña, vuelve a ingresar y lo desactiva', async t => {
   const page = await open(t);
   await tab(page, 'Ajustes').click();
