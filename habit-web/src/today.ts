@@ -21,7 +21,7 @@ const GAPS = [2, 3, 5, 7];
           <ol class="rows" aria-label="Calendario de repasos">
             @for (row of rows(); track row.gap) {
               <li>
-                <span class="mono">+{{ row.gap }} días{{ row.date ? ' · ' + row.date : '' }}</span>
+                <span class="mono">+{{ row.gap }} días{{ row.date ? ', ' + row.date : '' }}</span>
                 @switch (row.state) {
                   @case ('sealed') { <span class="stamp" [style.--tilt.deg]="row.tilt">Sellado</span> }
                   @case ('pending') { <span class="stamp pending" [style.--tilt.deg]="row.tilt">Pendiente</span> }
@@ -34,7 +34,7 @@ const GAPS = [2, 3, 5, 7];
           <p class="hint">Cuando leas y escribas tu volcado, acá aparece el calendario de repasos.</p>
         }
 
-        <button type="button" class="primary" (click)="main()">{{ label() }} <span aria-hidden="true">→</span></button>
+        <button type="button" class="primary" (click)="main()">{{ label() }}</button>
         @if (reviewsDue() && store.activeBook()) {
           <button type="button" class="link" (click)="read()">Leer ahora</button>
         }
@@ -65,9 +65,9 @@ export class Today {
 
   protected readonly label = computed(() => {
     const due = this.store.reviews()?.due ?? [];
-    if (due.length) return `Repasar «${due[0].bookTitle}»`;
+    if (due.length) return `Repasar "${due[0].bookTitle}"`;
     const book = this.store.activeBook();
-    return book ? `Leer «${book.title}»` : 'Agregar un libro';
+    return book ? `Leer "${book.title}"` : 'Agregar un libro';
   });
 
   protected main() {

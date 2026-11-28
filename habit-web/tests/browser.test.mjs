@@ -108,11 +108,11 @@ test('agrega un libro a mano, lee, sella el volcado y ve su calendario', async t
   const page = await open(t);
   await tab(page, 'Biblioteca').click();
   await page.getByLabel('Título, autor o ISBN').fill('Libro de prueba');
-  await button(page, 'Agregar «Libro de prueba» igual').click();
-  await visible(page.getByText('Agregué «Libro de prueba».'));
+  await button(page, 'Agregar "Libro de prueba" igual').click();
+  await visible(page.getByText('Agregué "Libro de prueba".'));
 
   await tab(page, 'Hoy').click();
-  await button(page, 'Leer «Libro de prueba»').click();
+  await button(page, 'Leer "Libro de prueba"').click();
   await button(page, 'Empezar').click();
   await visible(page.getByRole('timer'));
   await button(page, 'Terminé de leer').click();
@@ -140,7 +140,7 @@ test('el repaso muestra el volcado recién después de intentar recordar y se ca
     return route.fulfill({ json: { id: 7, stage: 1, dueOn: '2026-11-25', done: false } });
   });
   await page.reload();
-  await button(page, 'Repasar «Dune»').click();
+  await button(page, 'Repasar "Dune"').click();
   await visible(page.getByText(/¿Qué recordás de lo que leíste el/));
   assert.equal(await page.getByText('Arrakis y la especia.').count(), 0);
   await button(page, 'Ver mi volcado').click();
@@ -174,9 +174,9 @@ test('busca un libro en el catálogo y lo agrega con un toque', { skip: Boolean(
   await tab(page, 'Biblioteca').click();
   await page.getByLabel('Título, autor o ISBN').fill('ficciones');
   await button(page, 'Buscar').click();
-  await visible(page.getByText('Jorge Luis Borges · 174 págs.'));
+  await visible(page.getByText('Jorge Luis Borges, 174 págs.'));
   await button(page, 'Agregar').first().click();
-  await visible(page.getByText('Agregué «Ficciones».'));
+  await visible(page.getByText('Agregué "Ficciones".'));
   await visible(page.getByText('pág. 0 de 174'));
 });
 

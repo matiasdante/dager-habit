@@ -365,7 +365,7 @@ internal static class Cli
         var user = await db.Users.FirstOrDefaultAsync(item => item.Username == username.Trim().ToLowerInvariant());
         if (user is null)
         {
-            Console.Error.WriteLine($"No existe el usuario «{username}».");
+            Console.Error.WriteLine($"No existe el usuario \"{username}\".");
             return 1;
         }
         var password = new string(Enumerable.Range(0, 16).Select(_ => "abcdefghjkmnpqrstuvwxyz23456789"[RandomNumberGenerator.GetInt32(31)]).ToArray());
@@ -377,7 +377,7 @@ internal static class Cli
         await db.RecoveryCodes.Where(item => item.UserId == user.Id).ExecuteDeleteAsync();
         await db.LoginSessions.Where(item => item.UserId == user.Id).ExecuteDeleteAsync();
         await db.SaveChangesAsync();
-        Console.WriteLine($"Contraseña nueva de «{user.Username}»: {password}");
+        Console.WriteLine($"Contraseña nueva de \"{user.Username}\": {password}");
         Console.WriteLine("Se desactivó el segundo factor y se cerraron las sesiones. Cambiá la contraseña al entrar.");
         return 0;
     }

@@ -25,7 +25,7 @@ Un hábito de lectura con recuperación activa cuyo costo de carga tiende a cero
 ## Operating Context
 
 - Self-hosted: cada persona despliega su instancia (Docker). Los datos viven en un archivo SQLite en su servidor.
-- Web Push y la instalación como PWA requieren HTTPS (localhost queda exento). La documentación nombra servicios genéricos: un servidor web (proxy inverso), una VPN y un certificado que el navegador acepte. Un certificado autofirmado no está verificado para push en celulares (ver «Sin decidir»).
+- Web Push y la instalación como PWA requieren HTTPS (localhost queda exento). La documentación nombra servicios genéricos: un servidor web (proxy inverso), una VPN y un certificado que el navegador acepte. Un certificado autofirmado no está verificado para push en celulares (ver "Sin decidir").
 - El login arranca deshabilitado. Se activa desde Ajustes: usuario local con contraseña y, opcional, segundo factor TOTP (Bitwarden, Google Authenticator), sin correo.
 - Voseo rioplatense en toda la interfaz.
 

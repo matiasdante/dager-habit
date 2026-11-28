@@ -30,7 +30,7 @@ internal sealed class BookCatalog(HttpClient client, IMemoryCache cache, Catalog
     internal static int? PositiveAt(JsonElement item, string name) =>
         item.TryGetProperty(name, out var field) && field.ValueKind == JsonValueKind.Number && field.TryGetInt32(out var value) && value > 0
             ? value : null;
-    internal static string Shorten(string value, int length) => value.Length > length ? value[..(length - 1)].TrimEnd() + "…" : value;
+    internal static string Shorten(string value, int length) => value.Length > length ? value[..(length - 3)].TrimEnd() + "..." : value;
 }
 
 internal sealed class CatalogThrottle : IDisposable

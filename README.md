@@ -10,7 +10,7 @@
 [![CI](https://github.com/matiasdante/dager-habit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/matiasdante/dager-habit/actions/workflows/ci.yml?query=branch%3Amain)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-f4c430?style=flat-square)](LICENSE)
 
-[Inicio rápido](#inicio-rápido) · [Cómo funciona](#cómo-funciona) · [Acceso y avisos](#acceso-y-avisos) · [Preguntas frecuentes](#preguntas-frecuentes) · [Contribuir](CONTRIBUTING.md) · [Cambios](CHANGELOG.md)
+[Inicio rápido](#inicio-rápido) | [Cómo funciona](#cómo-funciona) | [Acceso y avisos](#acceso-y-avisos) | [Preguntas frecuentes](#preguntas-frecuentes) | [Contribuir](CONTRIBUTING.md) | [Cambios](CHANGELOG.md)
 
 </div>
 
@@ -28,7 +28,7 @@ No necesita claves ni cuentas. Es una app para vos y tu servidor: una sola base 
 
 ## Cómo funciona
 
-1. **Agregá un libro** en **Biblioteca**: buscá por título, autor o ISBN, o escaneá el código de barras de la contratapa. Los datos (páginas, año, portada) se completan solos desde fuentes públicas. Si no aparece, «Agregar igual» lo guarda con el título y la app sigue buscándolo después.
+1. **Agregá un libro** en **Biblioteca**: buscá por título, autor o ISBN, o escaneá el código de barras de la contratapa. Los datos (páginas, año, portada) se completan solos desde fuentes públicas. Si no aparece, "Agregar igual" lo guarda con el título y la app sigue buscándolo después.
 2. **Leé** 10 o 15 minutos, o lo que quieras. Al terminar, escribí o dictá con el micrófono del teclado lo que recordás, sin mirar el libro. Eso es el **volcado**, y es lo único que tenés que cargar.
 3. **Repasá** cuando toca. A los 2 días la app te pregunta qué recordás de lo que leíste; después de intentarlo ves tu volcado y elegís **Lo recordaba** o **Me costó**. Los repasos siguen a los 3, 5 y 7 días; si te costó, se repite al día siguiente.
 4. **Cuidá tu planta.** Cada día que hacés un repaso o un volcado, crece: semilla, brote, planta joven, adulta y en flor (1, 3, 7, 14 y 30 días cumplidos). Un día sin cumplir la marchita un nivel durante cuatro días; tres días cumplidos seguidos la recuperan. Si pasan cinco, la planta termina su vida, queda guardada como una marca y tu próximo día cumplido planta una semilla nueva. No hay castigo: es un reinicio.
@@ -48,7 +48,7 @@ docker compose exec app dotnet Habit.Api.dll reset-password <usuario>
 
 Genera una contraseña nueva, quita el segundo factor y cierra las sesiones.
 
-**Recordatorios.** Un aviso por día a la hora que elijas, solo si hay algo para hacer y todavía no cumpliste el día: «Tenés 2 repasos» o «¿10 minutos de lectura?». Se activan en **Ajustes**.
+**Recordatorios.** Un aviso por día a la hora que elijas, solo si hay algo para hacer y todavía no cumpliste el día: "Tenés 2 repasos" o "¿10 minutos de lectura?". Se activan en **Ajustes**.
 
 **HTTPS.** Los avisos y el ingreso fuera de tu equipo necesitan HTTPS. Publicá la app detrás de un servidor web o proxy inverso con un certificado que tu navegador acepte, o entrá por una VPN que te lo ofrezca. Un certificado autofirmado no alcanza en la mayoría de los celulares para recibir avisos. Si el proxy termina el HTTPS, tiene que enviar `X-Forwarded-Proto`. Sin HTTPS, la contraseña viaja sin cifrar y la app te lo avisa.
 
@@ -69,7 +69,7 @@ Los libros se buscan en Open Library y, si configurás la clave, en Google Books
 
 **¿Dónde quedan mis datos?** En la base SQLite del volumen `data` (`habit.db`), junto con las portadas y las claves que cifran el segundo factor. Respaldá esa carpeta entera: sin las claves, el segundo factor deja de poder leerse.
 
-**¿Vengo de la versión anterior?** Exportá el respaldo desde ella e importalo en **Ajustes** → *Respaldo de la versión anterior*. Traemos tus libros y tus sesiones cerradas, con el volcado y las preguntas del examen. Los repasos arrancan de nuevo, repartidos en la próxima semana. La IA, NotebookLM y el token de la app ya no existen.
+**¿Vengo de la versión anterior?** Exportá el respaldo desde ella e importalo en **Ajustes**, sección *Respaldo de la versión anterior*. Traemos tus libros y tus sesiones cerradas, con el volcado y las preguntas del examen. Los repasos arrancan de nuevo, repartidos en la próxima semana. La IA, NotebookLM y el token de la app ya no existen.
 
 **¿Puedo usarla sin conexión?** Podés abrirla instalada, pero registrar sesiones y repasos necesita el servidor.
 

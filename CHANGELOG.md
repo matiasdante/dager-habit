@@ -7,7 +7,7 @@ Rediseño completo: de una app que vivía en el navegador a un monolito propio (
 ### Para usar
 
 - **Volcado libre.** Después de leer, escribís o dictás lo que recordás. Se terminó armar preguntas y exámenes a mano.
-- **Repasos que se autocalifican.** A los 2, 3, 5 y 7 días respondés «Lo recordaba» o «Me costó»; si costó, se repite al día siguiente.
+- **Repasos que se autocalifican.** A los 2, 3, 5 y 7 días respondés "Lo recordaba" o "Me costó"; si costó, se repite al día siguiente.
 - **Una planta.** Crece con cada día cumplido, se marchita durante cuatro días y, si pasan cinco, queda registrada como una vida y arranca una semilla nueva. Pausas para viajes y enfermedades; los días sin nada para hacer no cuentan.
 - **Libros con datos automáticos.** Búsqueda por título, autor o ISBN en Open Library (y Google Books con clave), escaneo del código de barras y reintento en segundo plano para los libros sin datos.
 - **Recordatorios** diarios a la hora elegida, solo si hay algo para hacer. Requieren HTTPS.
