@@ -14,6 +14,8 @@ var dataPath = Path.GetFullPath(builder.Configuration["HABIT_DATA_DIR"] is { Len
     ? dataDir : Path.Combine(builder.Environment.ContentRootPath, "data"));
 Directory.CreateDirectory(dataPath);
 builder.Services.AddScoped<CurrentUser>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<UserClock>();
 builder.Services.AddDbContext<HabitDb>(options => options.UseSqlite(HabitDb.ConnectionString(dataPath)));
 
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 100_000);
@@ -119,6 +121,7 @@ if (!string.IsNullOrWhiteSpace(webRoot))
 app.UseRateLimiter();
 BookCatalog.Map(app);
 BookEndpoints.Map(app);
+SessionEndpoints.Map(app);
 NotebookAccess.Map(app);
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/api/me", async (HabitDb db, CurrentUser current, CancellationToken cancellation) =>
