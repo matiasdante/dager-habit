@@ -23,12 +23,28 @@ internal sealed class User
     public long LastTotpStep { get; set; }
     public int FailedLogins { get; set; }
     public DateTime? LockedUntil { get; set; }
+    /// <summary>Hora del aviso diario en minutos desde la medianoche, en la zona de la persona. Null: sin avisos.</summary>
+    public int? ReminderMinute { get; set; }
+    public DateOnly? LastReminderDay { get; set; }
+}
+
+/// <summary>Un navegador o celular que aceptó recibir avisos.</summary>
+internal sealed class PushDevice
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public string Endpoint { get; set; } = "";
+    public string P256dh { get; set; } = "";
+    public string Auth { get; set; } = "";
 }
 
 internal sealed class AppSettings
 {
     public int Id { get; set; }
     public bool AuthEnabled { get; set; }
+    public string? VapidPublicKey { get; set; }
+    /// <summary>Cifrada con Data Protection.</summary>
+    public string? VapidPrivateKey { get; set; }
 }
 
 /// <summary>Sesión iniciada. Se guarda el hash del token, así una copia de la base no sirve para entrar.</summary>
@@ -137,6 +153,7 @@ internal sealed class HabitDb(DbContextOptions<HabitDb> options, CurrentUser cur
     public const int LocalUserId = 1;
 
     public DbSet<AppSettings> Settings => Set<AppSettings>();
+    public DbSet<PushDevice> Devices => Set<PushDevice>();
     public DbSet<LoginSession> LoginSessions => Set<LoginSession>();
     public DbSet<RecoveryCode> RecoveryCodes => Set<RecoveryCode>();
     public DbSet<DayRecord> Days => Set<DayRecord>();
@@ -203,6 +220,16 @@ internal sealed class HabitDb(DbContextOptions<HabitDb> options, CurrentUser cur
             code.HasOne<User>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
             code.Property(item => item.Hash).HasMaxLength(64);
             code.HasIndex(item => new { item.UserId, item.Hash }).IsUnique();
+        });
+
+        model.Entity<PushDevice>(device =>
+        {
+            device.HasQueryFilter(item => item.UserId == current.Id);
+            device.HasOne<User>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
+            device.Property(item => item.Endpoint).HasMaxLength(600);
+            device.Property(item => item.P256dh).HasMaxLength(200);
+            device.Property(item => item.Auth).HasMaxLength(100);
+            device.HasIndex(item => item.Endpoint).IsUnique();
         });
 
         model.Entity<DayRecord>(record =>

@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { call, messageOf } from './api';
 import { Access } from './access';
+import { Reminders } from './reminders';
 import { Store, addDays, shortDay } from './store';
 
 @Component({
   selector: 'app-settings',
-  imports: [Access],
+  imports: [Access, Reminders],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ficha" aria-labelledby="settings-title">
@@ -37,6 +38,8 @@ import { Store, addDays, shortDay } from './store';
           <li class="empty">Tu primera planta aparece cuando hagas tu primer repaso o volcado.</li>
         }
       </ul>
+
+      <app-reminders />
 
       <h2 class="label">Zona horaria</h2>
       <p>Cada día cierra a medianoche en <strong class="mono">{{ store.me()?.timeZone }}</strong>.</p>

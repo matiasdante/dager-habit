@@ -18,7 +18,7 @@ export interface PlantInfo {
 export interface ReviewItem { sessionId: number; bookId: number; bookTitle: string; readOn: string; dueOn: string; stage: number }
 export interface Reviews { today: string; due: ReviewItem[]; upcoming: ReviewItem[] }
 export interface Pause { id: number; from: string; to: string }
-export interface Me { id: number; username: string; isAdmin: boolean; timeZone: string }
+export interface Me { id: number; username: string; isAdmin: boolean; timeZone: string; reminderTime: string | null; devices: number }
 export interface SessionDetail { id: number; bookId: number; bookTitle: string; readOn: string; recall: string | null; dueOn: string | null; stage: number }
 
 export interface AuthState {
