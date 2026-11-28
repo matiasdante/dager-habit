@@ -85,7 +85,7 @@ const tab = (page, name) => page.getByRole('navigation', { name: 'Secciones' }).
 const visible = locator => locator.waitFor({ state: 'visible' });
 
 async function open(t, options = {}) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', ...options });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block', ...options });
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(7000);
