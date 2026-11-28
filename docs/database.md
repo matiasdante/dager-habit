@@ -9,6 +9,42 @@ Toda tabla de datos personales lleva `UserId`. `HabitDb` aplica un filtro global
 ```mermaid
 erDiagram
     Users ||--o{ Books : "guarda"
+    Users ||--o{ ReadingSessions : "lee"
+    Books ||--o{ ReadingSessions : "se lee en"
+    ReadingSessions ||--o{ ReviewAttempts : "se repasa en"
+    Users ||--o{ ReviewAttempts : "responde"
+    Users ||--o{ ActivityEvents : "registra"
+
+    ReadingSessions {
+        INTEGER Id PK "NOT NULL"
+        INTEGER UserId FK "NOT NULL"
+        INTEGER BookId FK "NOT NULL"
+        TEXT StartedAt "NOT NULL, UTC"
+        INTEGER Minutes "10, 15 o vacío si fue libre"
+        TEXT EndedAt "UTC; vacío mientras está abierta"
+        INTEGER PageTo
+        TEXT Recall "volcado, máx. 5000"
+        TEXT ClosedOn "día local en que terminó"
+        INTEGER Stage "NOT NULL, 0 a 4"
+        TEXT DueOn "día local del próximo repaso; vacío si no hay"
+    }
+
+    ReviewAttempts {
+        INTEGER Id PK "NOT NULL"
+        INTEGER UserId FK "NOT NULL"
+        INTEGER SessionId FK "NOT NULL"
+        TEXT Day "NOT NULL, día local"
+        INTEGER Remembered "NOT NULL"
+    }
+
+    ActivityEvents {
+        INTEGER Id PK "NOT NULL"
+        INTEGER UserId FK "NOT NULL"
+        TEXT Kind "NOT NULL, SessionStarted, Volcado o Review"
+        TEXT OccurredAt "NOT NULL, UTC"
+        TEXT LocalDay "NOT NULL"
+        INTEGER LocalMinute "NOT NULL, minutos desde medianoche"
+    }
 
     Users {
         INTEGER Id PK "NOT NULL"
