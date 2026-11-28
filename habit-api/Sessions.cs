@@ -109,7 +109,7 @@ internal static class SessionEndpoints
             var items = await db.Sessions.Where(session => session.DueOn != null && session.DueOn <= week)
                 .Join(db.Books, session => session.BookId, book => book.Id, (session, book) => new
                 {
-                    SessionId = session.Id, session.BookId, BookTitle = book.Title, ReadOn = session.ClosedOn, DueOn = session.DueOn!.Value
+                    SessionId = session.Id, session.BookId, BookTitle = book.Title, ReadOn = session.ClosedOn, DueOn = session.DueOn!.Value, session.Stage
                 }).OrderBy(item => item.DueOn).ThenBy(item => item.SessionId).ToListAsync(cancellation);
             return Results.Ok(new
             {
