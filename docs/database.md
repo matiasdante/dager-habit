@@ -78,6 +78,18 @@ erDiagram
         INTEGER LastTotpStep "NOT NULL, evita reusar un código"
         INTEGER FailedLogins "NOT NULL"
         TEXT LockedUntil "UTC"
+        INTEGER ReminderMinute "hora del aviso en minutos desde la medianoche; vacío: sin avisos"
+        TEXT LastReminderDay "día local del último aviso"
+    }
+
+    Users ||--o{ PushDevices : "recibe avisos en"
+
+    PushDevices {
+        INTEGER Id PK "NOT NULL"
+        INTEGER UserId FK "NOT NULL"
+        TEXT Endpoint UK "NOT NULL, servicio de push conocido por HTTPS"
+        TEXT P256dh "NOT NULL"
+        TEXT Auth "NOT NULL"
     }
 
     Users ||--o{ LoginSessions : "ingresa"
@@ -86,6 +98,8 @@ erDiagram
     AppSettings {
         INTEGER Id PK "NOT NULL"
         INTEGER AuthEnabled "NOT NULL"
+        TEXT VapidPublicKey "se crea al primer uso"
+        TEXT VapidPrivateKey "cifrada con Data Protection"
     }
 
     LoginSessions {

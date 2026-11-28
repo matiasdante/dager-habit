@@ -157,6 +157,7 @@ test('Ajustes guarda y quita una pausa', async t => {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'hay scroll horizontal en Ajustes');
   await button(page, 'Pausar esos días').click();
   await visible(page.getByText('Pausa guardada.'));
+  await visible(page.getByRole('heading', { name: 'Recordatorios' }));
   await visible(button(page, 'Quitar'));
   await button(page, 'Quitar').click();
   await visible(page.getByText('Pausa quitada.'));
