@@ -14,6 +14,38 @@ internal sealed class User
     public bool IsAdmin { get; set; }
     /// <summary>Id IANA, por ejemplo America/Argentina/Buenos_Aires.</summary>
     public string TimeZone { get; set; } = "UTC";
+    /// <summary>Solo tiene valor cuando el acceso con contraseña está activado. PBKDF2 con sal propia.</summary>
+    public string? PasswordHash { get; set; }
+    /// <summary>Secreto TOTP cifrado con Data Protection: si se pierde la carpeta de claves, deja de poder leerse.</summary>
+    public string? TotpSecret { get; set; }
+    public bool TotpEnabled { get; set; }
+    /// <summary>Último intervalo de 30 s aceptado: impide reutilizar un código ya usado.</summary>
+    public long LastTotpStep { get; set; }
+    public int FailedLogins { get; set; }
+    public DateTime? LockedUntil { get; set; }
+}
+
+internal sealed class AppSettings
+{
+    public int Id { get; set; }
+    public bool AuthEnabled { get; set; }
+}
+
+/// <summary>Sesión iniciada. Se guarda el hash del token, así una copia de la base no sirve para entrar.</summary>
+internal sealed class LoginSession
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public string TokenHash { get; set; } = "";
+    public DateTime ExpiresAt { get; set; }
+}
+
+internal sealed class RecoveryCode
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public string Hash { get; set; } = "";
+    public bool Used { get; set; }
 }
 
 internal enum MetadataStatus { Complete, Pending }
@@ -104,6 +136,9 @@ internal sealed class HabitDb(DbContextOptions<HabitDb> options, CurrentUser cur
 {
     public const int LocalUserId = 1;
 
+    public DbSet<AppSettings> Settings => Set<AppSettings>();
+    public DbSet<LoginSession> LoginSessions => Set<LoginSession>();
+    public DbSet<RecoveryCode> RecoveryCodes => Set<RecoveryCode>();
     public DbSet<DayRecord> Days => Set<DayRecord>();
     public DbSet<PauseRange> Pauses => Set<PauseRange>();
 
@@ -153,6 +188,21 @@ internal sealed class HabitDb(DbContextOptions<HabitDb> options, CurrentUser cur
             attempt.HasQueryFilter(item => item.UserId == current.Id);
             attempt.HasOne<User>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
             attempt.HasOne<ReadingSession>().WithMany().HasForeignKey(item => item.SessionId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Las tablas de acceso no llevan filtro por persona: se consultan antes de saber quién es la persona.
+        model.Entity<LoginSession>(login =>
+        {
+            login.HasOne<User>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
+            login.Property(item => item.TokenHash).HasMaxLength(64);
+            login.HasIndex(item => item.TokenHash).IsUnique();
+        });
+
+        model.Entity<RecoveryCode>(code =>
+        {
+            code.HasOne<User>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
+            code.Property(item => item.Hash).HasMaxLength(64);
+            code.HasIndex(item => new { item.UserId, item.Hash }).IsUnique();
         });
 
         model.Entity<DayRecord>(record =>

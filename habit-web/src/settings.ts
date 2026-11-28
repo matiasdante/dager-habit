@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { call, messageOf } from './api';
+import { Access } from './access';
 import { Store, addDays, shortDay } from './store';
 
 @Component({
   selector: 'app-settings',
+  imports: [Access],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ficha" aria-labelledby="settings-title">
@@ -41,6 +43,8 @@ import { Store, addDays, shortDay } from './store';
       @if (device() !== store.me()?.timeZone) {
         <button type="button" class="secondary" (click)="useDevice()">Usar la de este dispositivo ({{ device() }})</button>
       }
+
+      <app-access />
 
       <h2 class="label">Tus datos</h2>
       <p class="hint">Todo vive en tu servidor, en un solo archivo. Nada se envía a terceros salvo la búsqueda de libros.</p>

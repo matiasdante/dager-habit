@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { Library } from './library';
+import { Login } from './login';
 import { Read } from './read';
 import { Review } from './review';
 import { Settings } from './settings';
@@ -8,7 +9,7 @@ import { Today } from './today';
 
 @Component({
   selector: 'app-root',
-  imports: [Library, Read, Review, Settings, Today],
+  imports: [Library, Login, Read, Review, Settings, Today],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="bar">
@@ -21,6 +22,8 @@ import { Today } from './today';
           <button type="button" class="primary" (click)="store.refresh()">Reintentar</button></div>
       } @else if (!store.loaded()) {
         <div class="ficha"><p class="hint">Abriendo tu ficha…</p></div>
+      } @else if (store.auth()?.enabled && !store.auth()?.signedIn) {
+        <app-login />
       } @else if (store.flow(); as flow) {
         @if (flow.kind === 'read') { <app-read /> } @else { <app-review /> }
       } @else {
@@ -31,12 +34,14 @@ import { Today } from './today';
         }
       }
     </main>
+    @if (store.auth()?.signedIn || !store.auth()?.enabled) {
     <nav class="tabs" aria-label="Secciones">
       @for (tab of tabs; track tab.id) {
         <button type="button" [class.active]="store.tab() === tab.id && !store.flow()"
           [attr.aria-current]="store.tab() === tab.id && !store.flow() ? 'page' : null" (click)="store.go(tab.id)">{{ tab.label }}</button>
       }
     </nav>
+    }
   `,
 })
 export class App implements OnInit {
@@ -45,8 +50,5 @@ export class App implements OnInit {
     { id: 'today', label: 'Hoy' }, { id: 'library', label: 'Biblioteca' }, { id: 'settings', label: 'Ajustes' },
   ];
 
-  async ngOnInit() {
-    await this.store.refresh();
-    await this.store.adoptDeviceZone();
-  }
+  ngOnInit() { return this.store.start(); }
 }
