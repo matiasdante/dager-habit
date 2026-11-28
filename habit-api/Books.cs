@@ -143,7 +143,7 @@ internal static class BookEndpoints
                 .OrderByDescending(book => book.CreatedAt).ToListAsync(cancellation)).Select(Dto)));
 
         app.MapPost("/api/books", async (HttpContext context, AddBook request, HabitDb db, CurrentUser current,
-            BookEnricher enricher, CancellationToken cancellation) =>
+            BookEnricher enricher, TimeProvider time, CancellationToken cancellation) =>
         {
             if (!AppAccess.IsBrowserRequest(context)) return Results.StatusCode(403);
             var title = request.Title?.Trim();
@@ -169,7 +169,7 @@ internal static class BookEndpoints
                 UserId = current.Id, Title = title!, Author = string.IsNullOrEmpty(author) ? BookInfo.UnknownAuthor : author,
                 Isbn = isbn, TotalPages = request.TotalPages, Language = request.Language,
                 PublicationYear = request.PublicationYear, Summary = request.Summary,
-                MetadataStatus = MetadataStatus.Pending
+                MetadataStatus = MetadataStatus.Pending, CreatedAt = time.GetUtcNow().UtcDateTime
             };
             db.Books.Add(book);
             await db.SaveChangesAsync(cancellation);

@@ -16,6 +16,7 @@ Directory.CreateDirectory(dataPath);
 builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<UserClock>();
+builder.Services.AddScoped<PlantService>();
 builder.Services.AddDbContext<HabitDb>(options => options.UseSqlite(HabitDb.ConnectionString(dataPath)));
 
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 100_000);
@@ -122,6 +123,7 @@ app.UseRateLimiter();
 BookCatalog.Map(app);
 BookEndpoints.Map(app);
 SessionEndpoints.Map(app);
+PlantEndpoints.Map(app);
 NotebookAccess.Map(app);
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/api/me", async (HabitDb db, CurrentUser current, CancellationToken cancellation) =>

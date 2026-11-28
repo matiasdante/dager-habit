@@ -4,6 +4,8 @@ SQLite en `habit.db`, dentro de `HABIT_DATA_DIR` (en Docker, el volumen `/app/da
 
 Toda tabla de datos personales lleva `UserId`. `HabitDb` aplica un filtro global por la persona de la petición, y con el login apagado esa persona es el usuario local (`Id = 1`, creado por la migración inicial).
 
+La planta no tiene tabla propia: sale de recorrer `DayRecords` en orden (`PlantEngine.Fold`), y cada vida y su marca de resiliencia se derivan de ese historial. Los días se cierran al consultar la planta y quedan guardados, así archivar un libro después no borra una falta.
+
 `MetadataStatus` es `Complete` cuando el libro tiene el total de páginas. Las portadas no están en la base: viven como archivos en `covers/<id>` dentro de `HABIT_DATA_DIR`.
 
 ```mermaid
@@ -35,6 +37,23 @@ erDiagram
         INTEGER SessionId FK "NOT NULL"
         TEXT Day "NOT NULL, día local"
         INTEGER Remembered "NOT NULL"
+    }
+
+    Users ||--o{ DayRecords : "cierra"
+    Users ||--o{ PauseRanges : "pausa"
+
+    DayRecords {
+        INTEGER Id PK "NOT NULL"
+        INTEGER UserId FK "NOT NULL"
+        TEXT Day UK "NOT NULL, día local, único por usuario"
+        TEXT Status "NOT NULL, Fulfilled, Missed o Neutral"
+    }
+
+    PauseRanges {
+        INTEGER Id PK "NOT NULL"
+        INTEGER UserId FK "NOT NULL"
+        TEXT From "NOT NULL, día local inclusive"
+        TEXT To "NOT NULL, día local inclusive"
     }
 
     ActivityEvents {

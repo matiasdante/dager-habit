@@ -26,10 +26,15 @@ internal static class ReviewSchedule
 /// <summary>El "hoy" de la persona: su zona horaria decide en qué día cae cada acción.</summary>
 internal sealed class UserClock(TimeProvider time, HabitDb db, CurrentUser current)
 {
-    public async Task<(DateTime Utc, DateOnly Day, int Minute)> NowAsync(CancellationToken cancellation)
+    public async Task<TimeZoneInfo> ZoneAsync(CancellationToken cancellation)
     {
         var id = await db.Users.Where(user => user.Id == current.Id).Select(user => user.TimeZone).SingleAsync(cancellation);
-        var zone = TimeZoneInfo.TryFindSystemTimeZoneById(id, out var found) ? found : TimeZoneInfo.Utc;
+        return TimeZoneInfo.TryFindSystemTimeZoneById(id, out var found) ? found : TimeZoneInfo.Utc;
+    }
+
+    public async Task<(DateTime Utc, DateOnly Day, int Minute)> NowAsync(CancellationToken cancellation)
+    {
+        var zone = await ZoneAsync(cancellation);
         var utc = time.GetUtcNow().UtcDateTime;
         var local = TimeZoneInfo.ConvertTimeFromUtc(utc, zone);
         return (utc, DateOnly.FromDateTime(local), local.Hour * 60 + local.Minute);
