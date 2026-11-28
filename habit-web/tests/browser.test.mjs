@@ -178,3 +178,29 @@ test('busca un libro en el catálogo y lo agrega con un toque', { skip: Boolean(
   await visible(page.getByText('Agregué «Ficciones».'));
   await visible(page.getByText('pág. 0 de 174'));
 });
+
+test('activa el acceso con contraseña, vuelve a ingresar y lo desactiva', async t => {
+  const page = await open(t);
+  await tab(page, 'Ajustes').click();
+  await page.getByLabel('Usuario', { exact: true }).fill('matias');
+  await page.getByLabel(/Contraseña \(10/).fill('una clave larga');
+  await button(page, 'Activar el acceso con contraseña').click();
+  await visible(page.getByText('Listo: desde ahora hace falta ingresar.'));
+
+  await button(page, 'Cerrar sesión').click();
+  await visible(page.getByRole('heading', { name: 'Ingresar' }));
+  await page.getByLabel('Usuario').fill('matias');
+  await page.getByLabel('Contraseña').fill('clave equivocada');
+  await button(page, 'Ingresar').click();
+  await visible(page.getByRole('alert').filter({ hasText: 'Usuario o contraseña incorrectos.' }));
+  await page.getByLabel('Contraseña').fill('una clave larga');
+  await button(page, 'Ingresar').click();
+  await visible(page.getByRole('heading', { name: 'Fecha de vencimiento' }));
+
+  await page.reload();
+  await visible(page.getByRole('heading', { name: 'Fecha de vencimiento' }));
+  await tab(page, 'Ajustes').click();
+  await page.getByLabel('Contraseña', { exact: true }).fill('una clave larga');
+  await button(page, 'Desactivar el acceso con contraseña').click();
+  await visible(page.getByText('El acceso volvió a ser abierto.'));
+});

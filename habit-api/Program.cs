@@ -1,8 +1,14 @@
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.FileProviders;
+
+if (args is ["reset-password", var resetUser])
+    return await Cli.ResetPasswordAsync(resetUser, Path.GetFullPath(Environment.GetEnvironmentVariable("HABIT_DATA_DIR") is { Length: > 0 } dir
+        ? dir : Path.Combine(AppContext.BaseDirectory, "data")));
 
 var builder = WebApplication.CreateBuilder(args);
 var webRoot = builder.Configuration["HABIT_WEB_ROOT"];
@@ -12,6 +18,17 @@ Directory.CreateDirectory(dataPath);
 builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<UserClock>();
+builder.Services.AddSingleton<AuthState>();
+// Las claves viven junto a la base: con ellas se descifra el secreto TOTP, y sin ellas deja de poder leerse.
+builder.Services.AddDataProtection().SetApplicationName("dager-habit")
+    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dataPath, "keys")));
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    // Detrás de un proxy inverso con HTTPS, el esquema real llega en X-Forwarded-Proto; solo se usa para marcar la cookie como Secure.
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 builder.Services.AddScoped<PlantService>();
 builder.Services.AddDbContext<HabitDb>(options => options.UseSqlite(HabitDb.ConnectionString(dataPath)));
 
@@ -57,6 +74,9 @@ builder.Logging.AddFilter("System.Net.Http.HttpClient", LogLevel.Warning);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -70,12 +90,32 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
-    await scope.ServiceProvider.GetRequiredService<HabitDb>().Database.MigrateAsync();
+{
+    var startup = scope.ServiceProvider.GetRequiredService<HabitDb>();
+    await startup.Database.MigrateAsync();
+    app.Services.GetRequiredService<AuthState>().Enabled = await startup.Settings.AnyAsync(item => item.AuthEnabled);
+}
+app.UseForwardedHeaders();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.Use(async (context, next) =>
 {
-    // Con el login apagado toda petición es del usuario local; el login opcional reemplaza esta línea.
-    context.RequestServices.GetRequiredService<CurrentUser>().Id = HabitDb.LocalUserId;
+    var current = context.RequestServices.GetRequiredService<CurrentUser>();
+    if (!app.Services.GetRequiredService<AuthState>().Enabled)
+    {
+        // Con el acceso apagado toda petición es del usuario local.
+        current.Id = HabitDb.LocalUserId;
+    }
+    else if (await AuthEndpoints.UserFromCookieAsync(context, context.RequestServices.GetRequiredService<HabitDb>(),
+        context.RequestServices.GetRequiredService<TimeProvider>()) is { } userId)
+    {
+        current.Id = userId;
+    }
+    else if (context.Request.Path.StartsWithSegments("/api") && !context.Request.Path.StartsWithSegments("/api/auth/login") &&
+        context.Request.Path != "/api/auth")
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return;
+    }
     await next(context);
 });
 app.Use(async (context, next) =>
@@ -108,6 +148,7 @@ app.UseRateLimiter();
 BookEndpoints.Map(app);
 SessionEndpoints.Map(app);
 PlantEndpoints.Map(app);
+AuthEndpoints.Map(app);
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/api/me", async (HabitDb db, CurrentUser current, CancellationToken cancellation) =>
     Results.Ok(await db.Users.Where(user => user.Id == current.Id)
@@ -123,6 +164,7 @@ app.MapPut("/api/me/time-zone", async (HttpContext context, TimeZoneChange chang
     return Results.NoContent();
 });
 app.Run();
+return 0;
 
 record TimeZoneChange(string? TimeZone);
 

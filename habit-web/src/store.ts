@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { Book, Me, Pause, PlantInfo, Reviews, call } from './api';
+import { ApiError, AuthState, Book, Me, Pause, PlantInfo, Reviews, call } from './api';
 
 export type Tab = 'today' | 'library' | 'settings';
 export type Flow = { kind: 'read'; bookId?: number } | { kind: 'review'; sessionId?: number } | null;
@@ -24,12 +24,21 @@ export class Store {
   readonly plant = signal<PlantInfo | null>(null);
   readonly reviews = signal<Reviews | null>(null);
   readonly pauses = signal<Pause[]>([]);
+  readonly auth = signal<AuthState | null>(null);
   readonly loaded = signal(false);
   readonly failed = signal('');
 
   /** Libro para leer ahora: el que tenga páginas pendientes y se haya cargado último. */
   readonly activeBook = computed(() => this.books().find(book =>
     !book.archived && (book.totalPages === null || (book.page ?? 0) < book.totalPages)) ?? null);
+
+  /** Si el acceso con contraseña está activado y no hay sesión, la web muestra el ingreso en vez de los datos. */
+  async start() {
+    try { this.auth.set(await call<AuthState>('GET', '/api/auth')); }
+    catch { this.failed.set('No pude conectarme con el servidor. Revisá tu conexión.'); this.loaded.set(true); return; }
+    if (this.auth()?.signedIn) { await this.refresh(); await this.adoptDeviceZone(); }
+    else this.loaded.set(true);
+  }
 
   async refresh() {
     try {
@@ -39,8 +48,12 @@ export class Store {
       ]);
       this.me.set(me); this.books.set(books); this.plant.set(plant); this.reviews.set(reviews); this.pauses.set(pauses);
       this.failed.set('');
-    } catch {
-      this.failed.set('No pude cargar tus datos. Revisá la conexión y probá de nuevo.');
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        // La sesión venció: se vuelve al ingreso.
+        this.auth.update(state => state && { ...state, signedIn: false });
+        this.failed.set('');
+      } else this.failed.set('No pude cargar tus datos. Revisá la conexión y probá de nuevo.');
     }
     this.loaded.set(true);
   }

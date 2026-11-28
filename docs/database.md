@@ -4,6 +4,8 @@ SQLite en `habit.db`, dentro de `HABIT_DATA_DIR` (en Docker, el volumen `/app/da
 
 Toda tabla de datos personales lleva `UserId`. `HabitDb` aplica un filtro global por la persona de la petición, y con el login apagado esa persona es el usuario local (`Id = 1`, creado por la migración inicial).
 
+Con el acceso apagado (el estado inicial) toda petición es del usuario local. Al activarlo, ese mismo usuario recibe nombre y contraseña, así conserva sus datos. Las tablas de acceso no llevan filtro por persona porque se consultan antes de saber quién es. Las claves de Data Protection viven en `keys/` dentro de `HABIT_DATA_DIR`: sin ellas el secreto TOTP deja de poder leerse.
+
 La planta no tiene tabla propia: sale de recorrer `DayRecords` en orden (`PlantEngine.Fold`), y cada vida y su marca de resiliencia se derivan de ese historial. Los días se cierran al consultar la planta y quedan guardados, así archivar un libro después no borra una falta.
 
 `MetadataStatus` es `Complete` cuando el libro tiene el total de páginas. Las portadas no están en la base: viven como archivos en `covers/<id>` dentro de `HABIT_DATA_DIR`.
@@ -70,6 +72,34 @@ erDiagram
         TEXT Username UK "NOT NULL, máx. 64"
         INTEGER IsAdmin "NOT NULL"
         TEXT TimeZone "NOT NULL, id IANA, máx. 64"
+        TEXT PasswordHash "PBKDF2; vacío con el acceso apagado"
+        TEXT TotpSecret "cifrado con Data Protection"
+        INTEGER TotpEnabled "NOT NULL"
+        INTEGER LastTotpStep "NOT NULL, evita reusar un código"
+        INTEGER FailedLogins "NOT NULL"
+        TEXT LockedUntil "UTC"
+    }
+
+    Users ||--o{ LoginSessions : "ingresa"
+    Users ||--o{ RecoveryCodes : "respalda"
+
+    AppSettings {
+        INTEGER Id PK "NOT NULL"
+        INTEGER AuthEnabled "NOT NULL"
+    }
+
+    LoginSessions {
+        INTEGER Id PK "NOT NULL"
+        INTEGER UserId FK "NOT NULL"
+        TEXT TokenHash UK "NOT NULL, SHA-256 del token de la cookie"
+        TEXT ExpiresAt "NOT NULL, UTC"
+    }
+
+    RecoveryCodes {
+        INTEGER Id PK "NOT NULL"
+        INTEGER UserId FK "NOT NULL"
+        TEXT Hash "NOT NULL, SHA-256, único por usuario"
+        INTEGER Used "NOT NULL"
     }
 
     Books {

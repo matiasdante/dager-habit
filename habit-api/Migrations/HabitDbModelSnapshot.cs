@@ -46,6 +46,20 @@ namespace Habit.Api.Migrations
                     b.ToTable("Activity");
                 });
 
+            modelBuilder.Entity("AppSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("AuthEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Settings");
+                });
+
             modelBuilder.Entity("Book", b =>
                 {
                     b.Property<int>("Id")
@@ -139,6 +153,33 @@ namespace Habit.Api.Migrations
                     b.ToTable("Days");
                 });
 
+            modelBuilder.Entity("LoginSession", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("LoginSessions");
+                });
+
             modelBuilder.Entity("PauseRange", b =>
                 {
                     b.Property<int>("Id")
@@ -207,6 +248,31 @@ namespace Habit.Api.Migrations
                     b.ToTable("Sessions");
                 });
 
+            modelBuilder.Entity("RecoveryCode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Used")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Hash")
+                        .IsUnique();
+
+                    b.ToTable("RecoveryCodes");
+                });
+
             modelBuilder.Entity("ReviewAttempt", b =>
                 {
                     b.Property<int>("Id")
@@ -240,12 +306,30 @@ namespace Habit.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("FailedLogins")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsAdmin")
                         .HasColumnType("INTEGER");
+
+                    b.Property<long>("LastTotpStep")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("LockedUntil")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("TimeZone")
                         .IsRequired()
                         .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("TotpEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("TotpSecret")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Username")
@@ -264,8 +348,11 @@ namespace Habit.Api.Migrations
                         new
                         {
                             Id = 1,
+                            FailedLogins = 0,
                             IsAdmin = true,
+                            LastTotpStep = 0L,
                             TimeZone = "UTC",
+                            TotpEnabled = false,
                             Username = "local"
                         });
                 });
@@ -297,6 +384,15 @@ namespace Habit.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("LoginSession", b =>
+                {
+                    b.HasOne("User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PauseRange", b =>
                 {
                     b.HasOne("User", null)
@@ -314,6 +410,15 @@ namespace Habit.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RecoveryCode", b =>
+                {
                     b.HasOne("User", null)
                         .WithMany()
                         .HasForeignKey("UserId")

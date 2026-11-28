@@ -21,8 +21,12 @@ export interface Pause { id: number; from: string; to: string }
 export interface Me { id: number; username: string; isAdmin: boolean; timeZone: string }
 export interface SessionDetail { id: number; bookId: number; bookTitle: string; readOn: string; recall: string | null; dueOn: string | null; stage: number }
 
+export interface AuthState {
+  enabled: boolean; signedIn: boolean; username: string | null; isAdmin: boolean; totpEnabled: boolean; https: boolean; local: boolean;
+}
+
 export class ApiError extends Error {
-  constructor(readonly status: number, message: string) { super(message); }
+  constructor(readonly status: number, message: string, readonly requires?: string) { super(message); }
 }
 
 const generic: Record<number, string> = {
@@ -44,9 +48,10 @@ export async function call<T = void>(method: string, url: string, body?: unknown
     throw new ApiError(0, 'No pude conectarme con el servidor. Revisá tu conexión.');
   }
   if (!response.ok) {
-    const problem = await response.json().catch(() => null) as { errors?: Record<string, string[]> } | null;
+    const problem = await response.json().catch(() => null) as { errors?: Record<string, string[]>; title?: string; requires?: string } | null;
     const first = problem?.errors ? Object.values(problem.errors)[0]?.[0] : undefined;
-    throw new ApiError(response.status, first ?? generic[response.status] ?? 'Algo salió mal. Probá de nuevo.');
+    const known = response.status === 401 || response.status === 429 ? problem?.title : undefined;
+    throw new ApiError(response.status, first ?? known ?? generic[response.status] ?? 'Algo salió mal. Probá de nuevo.', problem?.requires);
   }
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
