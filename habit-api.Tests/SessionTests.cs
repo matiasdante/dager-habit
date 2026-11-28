@@ -81,7 +81,7 @@ public sealed class SessionApiTests(SessionApiFactory factory) : IClassFixture<S
         var finished = await Json(await Send(HttpMethod.Post, $"/api/sessions/{id}/finish", new { pageTo = 50, recall = "  Habla de la memoria.  " }));
         Assert.Equal("2026-11-19", finished.GetProperty("closedOn").GetString());
         Assert.Equal("2026-11-21", finished.GetProperty("dueOn").GetString());
-        Assert.Equal(50, (await Json(await Send(HttpMethod.Get, "/api/books")))[0].GetProperty("page").GetInt32());
+        Assert.Equal(50, (await Json(await Send(HttpMethod.Get, "/api/books"))).EnumerateArray().Single(item => item.GetProperty("id").GetInt32() == bookId).GetProperty("page").GetInt32());
 
         var reviews = await Json(await Send(HttpMethod.Get, "/api/reviews"));
         Assert.Equal(0, reviews.GetProperty("due").GetArrayLength());

@@ -80,9 +80,32 @@ internal sealed class ActivityEvent
     public int LocalMinute { get; set; }
 }
 
+internal enum DayStatus { Fulfilled, Missed, Neutral }
+
+/// <summary>Resultado de un día ya cerrado. Una vez escrito no cambia: archivar un libro después no borra una falta.</summary>
+internal sealed class DayRecord
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public DateOnly Day { get; set; }
+    public DayStatus Status { get; set; }
+}
+
+/// <summary>Pausa manual (viaje, enfermedad): los días dentro del rango son neutros. Ambos extremos incluidos.</summary>
+internal sealed class PauseRange
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public DateOnly From { get; set; }
+    public DateOnly To { get; set; }
+}
+
 internal sealed class HabitDb(DbContextOptions<HabitDb> options, CurrentUser current) : DbContext(options)
 {
     public const int LocalUserId = 1;
+
+    public DbSet<DayRecord> Days => Set<DayRecord>();
+    public DbSet<PauseRange> Pauses => Set<PauseRange>();
 
     public DbSet<User> Users => Set<User>();
     public DbSet<Book> Books => Set<Book>();
@@ -130,6 +153,20 @@ internal sealed class HabitDb(DbContextOptions<HabitDb> options, CurrentUser cur
             attempt.HasQueryFilter(item => item.UserId == current.Id);
             attempt.HasOne<User>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
             attempt.HasOne<ReadingSession>().WithMany().HasForeignKey(item => item.SessionId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        model.Entity<DayRecord>(record =>
+        {
+            record.HasQueryFilter(item => item.UserId == current.Id);
+            record.HasOne<User>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
+            record.Property(item => item.Status).HasConversion<string>().HasMaxLength(16);
+            record.HasIndex(item => new { item.UserId, item.Day }).IsUnique();
+        });
+
+        model.Entity<PauseRange>(pause =>
+        {
+            pause.HasQueryFilter(item => item.UserId == current.Id);
+            pause.HasOne<User>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         model.Entity<ActivityEvent>(activity =>
