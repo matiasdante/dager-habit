@@ -30,9 +30,9 @@ import { Store, addDays, shortDay } from './store';
       <h2 class="label">Tus plantas</h2>
       <ul class="lives">
         @for (life of lives(); track life.number) {
-          <li class="mini" [style.--tilt.deg]="life.number % 2 ? -1.5 : 1.5">
-            <span class="mono">Vida {{ life.number }} · {{ life.fulfilledDays }} días</span>
-            <span>{{ day(life.plantedOn) }} {{ life.diedOn ? '→ ' + day(life.diedOn) : '→ en curso' }}</span>
+          <li class="mini">
+            <span class="mono">Vida {{ life.number }}, {{ life.fulfilledDays }} días</span>
+            <span>{{ life.diedOn ? day(life.plantedOn) + ' al ' + day(life.diedOn) : 'Desde el ' + day(life.plantedOn) + ', en curso' }}</span>
           </li>
         } @empty {
           <li class="empty">Tu primera planta aparece cuando hagas tu primer repaso o volcado.</li>

@@ -40,7 +40,7 @@ declare const BarcodeDetector: (new (options: { formats: string[] }) => Detector
               <li>
                 @if (hit.coverUrl) { <img [src]="hit.coverUrl" alt="" width="44" height="64" loading="lazy" referrerpolicy="no-referrer"> }
                 @else { <span class="cover blank" aria-hidden="true"></span> }
-                <span class="meta"><strong>{{ hit.title }}</strong><span>{{ hit.author }}{{ hit.totalPages ? ' · ' + hit.totalPages + ' págs.' : '' }}</span></span>
+                <span class="meta"><strong>{{ hit.title }}</strong><span>{{ hit.author }}{{ hit.totalPages ? ', ' + hit.totalPages + ' págs.' : '' }}</span></span>
                 <button type="button" class="secondary add" (click)="add(hit)" [disabled]="busy()">Agregar</button>
               </li>
             } @empty {
@@ -51,7 +51,7 @@ declare const BarcodeDetector: (new (options: { formats: string[] }) => Detector
       }
 
       @if (text().trim().length >= 2) {
-        <button type="button" class="link" (click)="addManual()" [disabled]="busy()">Agregar «{{ text().trim() }}» igual</button>
+        <button type="button" class="link" (click)="addManual()" [disabled]="busy()">Agregar "{{ text().trim() }}" igual</button>
       }
 
       <h2 class="label">Tus libros</h2>
@@ -111,7 +111,7 @@ export class Library implements OnDestroy {
   ngOnDestroy() { this.stopScan(); }
 
   protected progress(book: Book) {
-    if (book.metadataStatus === 'Pending' && !book.totalPages) return 'Buscando sus datos…';
+    if (book.metadataStatus === 'Pending' && !book.totalPages) return 'Buscando sus datos...';
     return book.totalPages ? `pág. ${book.page ?? 0} de ${book.totalPages}` : `pág. ${book.page ?? 0}`;
   }
 
@@ -143,7 +143,7 @@ export class Library implements OnDestroy {
     this.notify('');
     try {
       const book = await call<Book>('POST', '/api/books', body);
-      this.notify(`Agregué «${book.title}».`);
+      this.notify(`Agregué "${book.title}".`);
       this.hits.set(null); this.searched.set(false); this.text.set('');
       await this.reload();
       await this.store.refresh();

@@ -47,7 +47,7 @@ internal static partial class Importer
             if ((book.Language is not null && !Language().IsMatch(book.Language)) || book.PublicationYear is < 1000 or > 3000 ||
                 book.Summary is { Length: > 1000 } || book.TotalPages is < 1 or > 100_000 ||
                 (book.Page is not null && (book.TotalPages is null || book.Page < 0 || book.Page > book.TotalPages)))
-                return $"Los datos de «{book.Title}» no son válidos.";
+                return $"Los datos de \"{book.Title}\" no son válidos.";
         }
         foreach (var session in sessions)
         {
@@ -118,7 +118,7 @@ internal static partial class Importer
         var questions = session.Exam?.Where(question => !string.IsNullOrWhiteSpace(question)).Select(question => "- " + question.Trim()).ToList() ?? [];
         if (questions.Count > 0) text += (text.Length > 0 ? "\n\n" : "") + "Preguntas del examen:\n" + string.Join('\n', questions);
         if (text.Length == 0) return null;
-        return text.Length > 5000 ? text[..4999] + "…" : text;
+        return text.Length > 5000 ? text[..4997] + "..." : text;
     }
 
     private static string Key(string title, string author) => BookLookup.Key(title, author);

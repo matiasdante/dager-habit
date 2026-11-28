@@ -13,7 +13,7 @@ type Step = 'ask' | 'compare' | 'done';
       @if (session(); as item) {
         @switch (step()) {
           @case ('ask') {
-            <p class="question">¿Qué recordás de lo que leíste el <strong class="mono">{{ day(item.readOn) }}</strong> de «{{ item.bookTitle }}»?</p>
+            <p class="question">¿Qué recordás de lo que leíste el <strong class="mono">{{ day(item.readOn) }}</strong> de "{{ item.bookTitle }}"?</p>
             <label class="field">Tu respuesta (opcional, no se guarda)
               <textarea rows="6" placeholder="Escribila o dictala con el micrófono del teclado."></textarea>
             </label>
@@ -32,14 +32,14 @@ type Step = 'ask' | 'compare' | 'done';
           @case ('done') {
             <div class="stamp big" style="--tilt: 3deg">Sellado</div>
             @if (next()) { <p>Próximo repaso: <strong class="mono">{{ next() }}</strong>.</p> }
-            @else { <p>Completaste el calendario de este libro. Quedó en tu memoria de largo plazo.</p> }
+            @else { <p>Completaste el calendario de repasos de este libro.</p> }
             <button type="button" class="primary" (click)="store.close()">Volver a Hoy</button>
           }
         }
       } @else if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       } @else {
-        <p class="hint">Buscando tu repaso…</p>
+        <p class="hint">Buscando tu repaso...</p>
       }
       @if (step() !== 'done') { <button type="button" class="link" (click)="store.close()">Cancelar</button> }
     </section>

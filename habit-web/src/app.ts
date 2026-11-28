@@ -14,14 +14,14 @@ import { Today } from './today';
   template: `
     <header class="bar">
       <p class="wordmark">The Dager Habit</p>
-      <button type="button" class="pill" (click)="store.go('settings')">{{ store.plant()?.paused ? 'En pausa' : 'Pausar' }}</button>
+      <button type="button" class="pill" (click)="store.go('settings')">{{ store.plant()?.paused ? 'En pausa' : 'Pausa' }}</button>
     </header>
     <main id="main">
       @if (store.failed()) {
         <div class="ficha"><p class="error" role="alert">{{ store.failed() }}</p>
           <button type="button" class="primary" (click)="store.refresh()">Reintentar</button></div>
       } @else if (!store.loaded()) {
-        <div class="ficha"><p class="hint">Abriendo tu ficha…</p></div>
+        <div class="ficha"><p class="hint">Abriendo tu ficha...</p></div>
       } @else if (store.auth()?.enabled && !store.auth()?.signedIn) {
         <app-login />
       } @else if (store.flow(); as flow) {

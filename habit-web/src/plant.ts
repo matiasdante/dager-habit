@@ -73,10 +73,11 @@ export class PlantView {
     if (plant.stage === 'none') return 'Tu primer repaso o volcado planta la semilla.';
     if (plant.stage === 'dead') {
       const last = plant.lives[plant.lives.length - 1];
-      return `Vida ${this.life()} · ${last.fulfilledDays} días. Tu próximo día cumplido planta una semilla nueva.`;
+      return `Vida ${this.life()}, ${last.fulfilledDays} días. Tu próximo día cumplido planta una semilla nueva.`;
     }
-    const wilted = plant.wilt > 0 ? ` · marchita nivel ${plant.wilt}, ${3 - plant.recoveryDays} días cumplidos seguidos la recuperan` : '';
-    return NAMES[plant.stage] + wilted;
+    if (plant.wilt === 0) return NAMES[plant.stage];
+    const missing = Math.max(1, 3 - plant.recoveryDays);
+    return `${NAMES[plant.stage]}, marchitada nivel ${plant.wilt}. ${missing === 1 ? 'Falta 1 día cumplido' : `Faltan ${missing} días cumplidos`} seguidos para recuperarla.`;
   });
 
   private readonly geometry = computed(() => {

@@ -51,7 +51,7 @@ interface Setup { secret: string; uri: string }
           <button type="submit" class="secondary">Quitar el segundo factor</button>
         </form>
       } @else if (setup(); as pending) {
-        <p class="hint">En tu app de autenticación elegí «agregar cuenta» e ingresá esta clave a mano:</p>
+        <p class="hint">En tu app de autenticación elegí "agregar cuenta" e ingresá esta clave a mano:</p>
         <p class="mono codes" aria-label="Clave del segundo factor">{{ grouped(pending.secret) }}</p>
         <a class="link" [href]="pending.uri">Abrir en mi app de autenticación</a>
         <form class="search" (submit)="$event.preventDefault(); confirmFactor(otp.value)">

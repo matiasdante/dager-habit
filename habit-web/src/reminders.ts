@@ -21,7 +21,7 @@ import { Store } from './store';
         <button type="button" class="secondary" (click)="turnOff()" [disabled]="busy()">Desactivar</button>
       </div>
     } @else {
-      <p class="hint">Un aviso por día, a la hora que elijas, solo si tenés repasos o un libro para leer. Sin culpas.</p>
+      <p class="hint">Un aviso por día, a la hora que elijas, solo si tenés repasos o un libro para leer.</p>
       <label class="field small">Hora del aviso <input #time type="time" [value]="store.me()?.reminderTime ?? '20:00'" required></label>
       <button type="button" class="secondary" (click)="turnOn(time.value)" [disabled]="busy()">Activar avisos</button>
     }
