@@ -22,8 +22,6 @@ jobs:
         with:
           node-version: '26'
           package-manager-cache: false
-      - name: Ejecutar pruebas unitarias
-        run: npm test --prefix habit-web
       - name: Compilar la web y la API
         run: docker compose build
       - name: Levantar el contenedor
@@ -34,7 +32,7 @@ jobs:
           curl -fsS http://localhost:8080/ | grep -F 'The Dager Habit'
           curl -fsS http://localhost:8080/manifest.webmanifest | jq -e '.name == "The Dager Habit"'
           curl -fsS http://localhost:8080/ngsw.json | jq -e '.configVersion > 0'
-          curl -fsS http://localhost:8080/api/session | jq -e '.connected == false'
+          curl -fsS http://localhost:8080/api/plant | jq -e '.stage == "none"'
           curl -fsS http://localhost:8080/api/me | jq -e '.username == "local"'
       - uses: actions/setup-dotnet@v6
         with:

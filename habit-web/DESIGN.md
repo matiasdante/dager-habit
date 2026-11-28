@@ -1,37 +1,42 @@
 # The Dager Habit
 
-## Identidad
+## Mundo visual: ficha de préstamo
 
-The Dager Habit es una herramienta personal de estudio. La biblioteca toma la jerarquía de un catálogo editorial. Una fotografía presenta la pantalla, las filas muestran los títulos y el formulario aparece junto a la colección. El símbolo de libro abierto se usa en el encabezado y en el ícono de la PWA.
+La pantalla es la ficha pegada en la contratapa de un libro de biblioteca. Cada repaso es una fecha de vencimiento sellada; ningún logro es un contador ni una barra. El contrato completo vive en [.impeccable/surfaces/src.md](.impeccable/surfaces/src.md).
 
-| Rol | Color |
-| --- | --- |
-| Fondo papel | #F7F5EF |
-| Superficies | #FFFCF5 |
-| Tinta | #202C25 |
-| Texto secundario | #535E53 |
-| Verde de marca y acción principal | #19382C |
-| Verde oscuro de la cabecera | #11271F |
-| Crema sobre verde | #FFF3DB |
-| Ocre del símbolo | #F1BD83 |
-| Ocre oscuro del foco | #855020 |
-| Error | #A0342A |
+Modo **Operate**: celular primero (390 px), una mano, una acción principal por pantalla. Voseo rioplatense.
 
-Fraunces Variable se usa en títulos. DM Sans Variable se usa en lectura, formularios y estados. Ambas se empaquetan con la app. Los colores y las familias se definen como variables CSS.
+## Color
 
-## Interfaz
+| Rol | Valor | Uso |
+| --- | --- | --- |
+| Verde buckram | `#1F5F54` | Campo del shell, barra de pestañas, botón principal |
+| Manila | `#E3C48C` | Fichas |
+| Blanco hueso | `#FBF6E6` | Campos, texto sobre verde |
+| Tinta | `#2A2118` | Texto y trazos sobre manila |
+| Violeta de sello | `#5B2D8E` | Solo sellos, fechas cumplidas y la flor |
+| Sepia | `#8A6A3B` | Tinta de la planta marchita; nunca texto |
 
-- Una acción principal por vista. En la biblioteca, el formulario queda a la derecha en escritorio y debajo de la colección en pantallas angostas. «Agregar libro» lleva directo al formulario.
-- Conservá el voseo. Los campos tienen etiquetas visibles. Mostrá el resultado de cada guardado.
-- Usá controles nativos con foco visible y objetivos táctiles de al menos 44 px. La colección admite títulos largos y zoom del navegador.
-- Empaquetá los recursos visuales con la PWA. La fotografía de portada es decorativa y la biblioteca usa IndexedDB.
+Sin rojo de alerta, degradés, vidrio ni sombras difusas.
 
-## Fotografía de portada
+## Tipografía
 
-La imagen `public/reading-desk.jpg` se generó con ImageGen y se exportó como JPEG de 960 px de ancho. Prompt original:
+- **Courier Prime** (400 y 700): fechas, sellos, rótulos y el wordmark.
+- **Archivo** (variable): acciones y cuerpo.
+- Cuerpo de 17 px; objetivos táctiles de 48 px o más, botón principal de 64 px.
 
-> Photorealistic editorial still life for the Dager Habit study library. Close side view of a small stack of worn, unlettered olive and russet clothbound books with an open book draped on top, cream pages fanning slightly, one narrow muted orange fabric bookmark, on a deep forest-green table and matching dark forest-green seamless backdrop. Warm raking late afternoon window light from upper right, soft directional shadows, fine analog grain, elegant independent bookshop art direction, rendered as a genuine studio photograph. Landscape 3:2. Arrange entire interesting book arrangement in the right two-thirds of the image, middle height. Left third fades into deep green shadow. No typography, no legible text, no logos, no people, no interface, no graphic frames.
+## Componentes
 
-## Referencias
+- **Ficha:** cartulina manila con filete de tinta de 2 px y radio de 14 px.
+- **Botón principal:** verde con doble filete (tinta por fuera, hueso por dentro). Uno por pantalla, en la zona del pulgar.
+- **Sello:** tinta violeta con borde doble, giro de 2 a 4° y una pulsación de 180 ms que se apoya sobre la fecha. Con `prefers-reduced-motion` aparece ya estampado. Pendiente lleva borde punteado.
+- **Planta:** una función paramétrica dibuja todo a línea con el mismo esqueleto (`plant.ts`). Etapa de semilla a flor según los días cumplidos; cada nivel de marchitado inclina el tallo, curva las hojas y pasa la tinta de marrón a sepia; la planta que descansa queda acostada y punteada. La marca «Vida N» es un sello circular. Toda etapa tiene texto accesible y no depende del color.
 
-[Taste Skill](https://www.tasteskill.dev/) · [Vercel Web Interface Guidelines](https://vercel.com/design/guidelines) · [awesome-design-md](https://github.com/voltagent/awesome-design-md) · [Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance) · [Playwright CLI](https://playwright.dev/agent-cli/introduction)
+## Reglas de copy
+
+- Neutro y sin culpa: «Tenés 2 repasos», nunca «tu planta se muere».
+- La planta que termina su vida es un reinicio registrado: «Vida 1 · 9 días. Tu próximo día cumplido planta una semilla nueva».
+
+## Verificación
+
+Probado en Chromium a 390 px: sin scroll horizontal, objetivos de 44 px o más, foco visible y movimiento reducido. Pendiente de revisar con lector de pantalla y en un iPhone real.

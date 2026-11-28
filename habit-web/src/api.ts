@@ -1,0 +1,54 @@
+export interface Book {
+  id: number; title: string; author: string; isbn: string | null; totalPages: number | null; page: number | null;
+  language: string | null; publicationYear: number | null; summary: string | null; archived: boolean;
+  metadataStatus: 'Complete' | 'Pending'; hasCover: boolean;
+}
+
+export interface BookHit {
+  title: string; author: string; isbn: string | null; totalPages: number | null; language: string | null;
+  publicationYear: number | null; summary: string | null; coverUrl: string | null;
+}
+
+export interface PlantInfo {
+  stage: 'none' | 'seed' | 'sprout' | 'young' | 'adult' | 'flowering' | 'dead';
+  wilt: number; growthDays: number; recoveryDays: number; resilience: number; todayDone: boolean; paused: boolean;
+  lives: { plantedOn: string; diedOn: string | null; fulfilledDays: number }[];
+}
+
+export interface ReviewItem { sessionId: number; bookId: number; bookTitle: string; readOn: string; dueOn: string; stage: number }
+export interface Reviews { today: string; due: ReviewItem[]; upcoming: ReviewItem[] }
+export interface Pause { id: number; from: string; to: string }
+export interface Me { id: number; username: string; isAdmin: boolean; timeZone: string }
+export interface SessionDetail { id: number; bookId: number; bookTitle: string; readOn: string; recall: string | null; dueOn: string | null; stage: number }
+
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) { super(message); }
+}
+
+const generic: Record<number, string> = {
+  403: 'La app rechazó el pedido. Recargá la página.',
+  404: 'No lo encontré. Puede que ya no exista.',
+  409: 'Eso ya estaba hecho.',
+  429: 'Fueron muchos pedidos juntos. Esperá un minuto.',
+};
+
+/** Todo pedido que cambia datos lleva la cabecera que el servidor exige para descartar pedidos de otros sitios. */
+export async function call<T = void>(method: string, url: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method, headers: { 'X-Habit-Request': '1', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, 'No pude conectarme con el servidor. Revisá tu conexión.');
+  }
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null) as { errors?: Record<string, string[]> } | null;
+    const first = problem?.errors ? Object.values(problem.errors)[0]?.[0] : undefined;
+    throw new ApiError(response.status, first ?? generic[response.status] ?? 'Algo salió mal. Probá de nuevo.');
+  }
+  return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+export const messageOf = (error: unknown) => error instanceof ApiError ? error.message : 'Algo salió mal. Probá de nuevo.';

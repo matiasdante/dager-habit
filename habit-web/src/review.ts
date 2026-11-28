@@ -1,0 +1,79 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { SessionDetail, call, messageOf } from './api';
+import { Store, shortDay } from './store';
+
+type Step = 'ask' | 'compare' | 'done';
+
+@Component({
+  selector: 'app-review',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <section class="ficha" aria-labelledby="review-title">
+      <h1 id="review-title" class="rule">Repaso</h1>
+      @if (session(); as item) {
+        @switch (step()) {
+          @case ('ask') {
+            <p class="question">¿Qué recordás de lo que leíste el <strong class="mono">{{ day(item.readOn) }}</strong> de «{{ item.bookTitle }}»?</p>
+            <label class="field">Tu respuesta (opcional, no se guarda)
+              <textarea rows="6" placeholder="Escribila o dictala con el micrófono del teclado."></textarea>
+            </label>
+            <button type="button" class="primary" (click)="step.set('compare')">Ver mi volcado</button>
+          }
+          @case ('compare') {
+            <p class="hint">Esto escribiste ese día:</p>
+            <blockquote class="recall">{{ item.recall }}</blockquote>
+            <p class="question">¿Cómo te fue?</p>
+            @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+            <div class="pair">
+              <button type="button" class="primary" (click)="answer(true)" [disabled]="busy()">Lo recordaba</button>
+              <button type="button" class="secondary" (click)="answer(false)" [disabled]="busy()">Me costó</button>
+            </div>
+          }
+          @case ('done') {
+            <div class="stamp big" style="--tilt: 3deg">Sellado</div>
+            @if (next()) { <p>Próximo repaso: <strong class="mono">{{ next() }}</strong>.</p> }
+            @else { <p>Completaste el calendario de este libro. Quedó en tu memoria de largo plazo.</p> }
+            <button type="button" class="primary" (click)="store.close()">Volver a Hoy</button>
+          }
+        }
+      } @else if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      } @else {
+        <p class="hint">Buscando tu repaso…</p>
+      }
+      @if (step() !== 'done') { <button type="button" class="link" (click)="store.close()">Cancelar</button> }
+    </section>
+  `,
+})
+export class Review {
+  protected readonly store = inject(Store);
+  protected readonly step = signal<Step>('ask');
+  protected readonly session = signal<SessionDetail | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly error = signal('');
+  protected readonly next = signal('');
+
+  constructor() {
+    const flow = this.store.flow();
+    const id = flow?.kind === 'review' ? flow.sessionId : undefined;
+    if (!id) { this.error.set('No hay un repaso para hacer.'); return; }
+    call<SessionDetail>('GET', `/api/sessions/${id}`).then(item => this.session.set(item), error => this.error.set(messageOf(error)));
+  }
+
+  protected day(value: string) { return shortDay(value); }
+
+  protected async answer(remembered: boolean) {
+    const item = this.session();
+    if (!item) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const result = await call<{ dueOn: string | null }>('POST', `/api/sessions/${item.id}/review`, { remembered });
+      this.next.set(result.dueOn ? shortDay(result.dueOn) : '');
+      this.step.set('done');
+    } catch (error) {
+      this.error.set(messageOf(error));
+    }
+    this.busy.set(false);
+  }
+}

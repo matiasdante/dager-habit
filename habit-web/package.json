@@ -1,12 +1,12 @@
 {
   "name": "habit-web",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "ng serve",
     "build": "ng build",
-    "test": "node --test tests/study.test.mjs",
+    "test": "echo \"Sin pruebas unitarias en la web: la lógica vive en la API (dotnet test) y los flujos en test:browser\"",
     "test:browser": "node --test tests/browser.test.mjs"
   },
   "dependencies": {
@@ -14,9 +14,8 @@
     "@angular/core": "^22.0.0",
     "@angular/platform-browser": "^22.0.0",
     "@angular/service-worker": "^22.3.0",
-    "@fontsource-variable/dm-sans": "^5.3.0",
-    "@fontsource-variable/fraunces": "^5.3.0",
-    "animejs": "4.5.0",
+    "@fontsource-variable/archivo": "^5.3.0",
+    "@fontsource/courier-prime": "^5.3.0",
     "rxjs": "^7.8.0",
     "tslib": "^2.8.0"
   },
