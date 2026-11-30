@@ -3,12 +3,12 @@ import { PlantInfo } from './api';
 
 interface Stroke { d: string; dash?: string; fill?: string }
 
-const INK = ['#2A2118', '#3F3220', '#54421F', '#6A5230', '#8A6A3B'];
+const INK = ['var(--ink)', '#3f3220', '#54421f', '#6a5230', 'var(--sepia)'];
 const STAGES = ['seed', 'sprout', 'young', 'adult', 'flowering'];
 const HEIGHT = [16, 72, 112, 146, 152];
 const LEAVES = [0, 2, 4, 6, 6];
 const NAMES: Record<string, string> = {
-  none: 'Todavía no hay planta', seed: 'Semilla', sprout: 'Brote', young: 'Planta joven', adult: 'Planta adulta',
+  seed: 'Semilla', sprout: 'Brote', young: 'Planta joven', adult: 'Planta adulta',
   flowering: 'Planta en flor', dead: 'Planta descansando',
 };
 
@@ -26,31 +26,45 @@ function leaf(x: number, y: number, angle: number, length: number): string {
   selector: 'app-plant',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <figure class="plant" [class.dead]="plant().stage === 'dead'">
-      <svg viewBox="10 46 180 188" role="img" [attr.aria-label]="label()" focusable="false">
-        <path d="M30 222 H170" stroke="#2A2118" stroke-width="2.5" stroke-linecap="round" fill="none" />
-        @for (stroke of strokes(); track $index) {
-          <path [attr.d]="stroke.d" [attr.stroke]="color()" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-            [attr.stroke-dasharray]="stroke.dash ?? null" [attr.fill]="stroke.fill ?? 'none'" />
-        }
-        @if (flower(); as top) {
-          <g [attr.transform]="'translate(' + top.x + ' ' + top.y + ')'" fill="#5B2D8E">
-            @for (angle of [0, 72, 144, 216, 288]; track angle) {
-              <circle r="8" cx="0" cy="-10" [attr.transform]="'rotate(' + angle + ')'" />
+    <figure class="plant">
+      <div class="plant-art">
+        <img src="/media/library-cover.webp" srcset="/media/library-cover-360.webp 360w, /media/library-cover.webp 720w"
+          sizes="(min-width: 68rem) 24rem, (min-width: 46rem) calc(41.67vw - 4.6875rem), calc(100vw - 4.5rem)"
+          alt="" width="720" height="480" decoding="async">
+        <div class="plant-plate" aria-hidden="true">
+          <svg viewBox="10 46 180 188" focusable="false">
+            <path d="M30 222 H170" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" fill="none" />
+            @if (plant().stage === 'none') {
+              <path d="M85 216 Q87 193 111 195 Q111 214 85 216Z M88 214l15-13" fill="none" stroke="var(--sepia)"
+                stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round" />
             }
-            <circle r="4" fill="#E3C48C" />
-          </g>
-        }
-        @if (life() > 1) {
-          <g transform="translate(160 82) rotate(-8)">
-            <circle r="26" fill="none" stroke="#5B2D8E" stroke-width="2" />
-            <circle r="21" fill="none" stroke="#5B2D8E" stroke-width="1" />
-            <text y="1" text-anchor="middle" font-family="Courier Prime, monospace" font-weight="700" font-size="9" fill="#5B2D8E">VIDA</text>
-            <text y="13" text-anchor="middle" font-family="Courier Prime, monospace" font-weight="700" font-size="11" fill="#5B2D8E">{{ life() }}</text>
-          </g>
-        }
-      </svg>
-      <figcaption>{{ caption() }}</figcaption>
+            @for (stroke of strokes(); track $index) {
+              <path [attr.d]="stroke.d" [attr.stroke]="color()" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                [attr.stroke-dasharray]="stroke.dash ?? null" [attr.fill]="stroke.fill ?? 'none'" />
+            }
+            @if (flower(); as top) {
+              <g [attr.transform]="'translate(' + top.x + ' ' + top.y + ')'" fill="var(--stamp)">
+                @for (angle of [0, 72, 144, 216, 288]; track angle) {
+                  <circle r="8" cx="0" cy="-10" [attr.transform]="'rotate(' + angle + ')'" />
+                }
+                <circle r="4" fill="var(--plant-paper)" />
+              </g>
+            }
+            @if (life() > 1) {
+              <g transform="translate(160 82) rotate(-8)" fill="var(--stamp)">
+                <circle r="26" fill="none" stroke="var(--stamp)" stroke-width="2" />
+                <circle r="21" fill="none" stroke="var(--stamp)" stroke-width="1" />
+                <text y="1" text-anchor="middle" font-family="var(--mono)" font-weight="700" font-size="9">VIDA</text>
+                <text y="13" text-anchor="middle" font-family="var(--mono)" font-weight="700" font-size="11">{{ life() }}</text>
+              </g>
+            }
+          </svg>
+        </div>
+      </div>
+      <figcaption>
+        <strong>{{ name() }}</strong>
+        @if (caption(); as detail) { <p>{{ detail }}</p> }
+      </figcaption>
     </figure>
   `,
 })
@@ -61,23 +75,20 @@ export class PlantView {
   readonly stageIndex = computed(() => Math.max(0, STAGES.indexOf(this.plant().stage)));
   readonly color = computed(() => this.plant().stage === 'dead' ? INK[4] : INK[Math.min(4, this.plant().wilt)]);
 
-  readonly label = computed(() => {
-    const { stage, wilt } = this.plant();
-    if (stage === 'none') return NAMES.none;
-    if (stage === 'dead') return `${NAMES.dead}: terminó su vida ${this.life()} y queda guardada`;
-    return `${NAMES[stage]}, nivel ${wilt} de 4 de marchitado`;
-  });
+  readonly name = computed(() => NAMES[this.plant().stage] ?? 'Por plantar');
 
   readonly caption = computed(() => {
     const plant = this.plant();
-    if (plant.stage === 'none') return 'Tu primer repaso o volcado planta la semilla.';
+    if (plant.stage === 'none') return plant.todayDone
+      ? 'Al cierre del día aparece tu primera semilla.'
+      : 'Tu primer repaso o volcado planta la semilla.';
     if (plant.stage === 'dead') {
       const last = plant.lives[plant.lives.length - 1];
       return `Vida ${this.life()}, ${last.fulfilledDays} días. Tu próximo día cumplido planta una semilla nueva.`;
     }
-    if (plant.wilt === 0) return NAMES[plant.stage];
+    if (plant.wilt === 0) return this.life() > 1 ? `Vida ${this.life()}` : '';
     const missing = Math.max(1, 3 - plant.recoveryDays);
-    return `${NAMES[plant.stage]}, marchitada nivel ${plant.wilt}. ${missing === 1 ? 'Falta 1 día cumplido' : `Faltan ${missing} días cumplidos`} seguidos para recuperarla.`;
+    return `Marchitada, nivel ${plant.wilt} de 4. ${missing === 1 ? 'Falta un día cumplido para recuperarla' : `Faltan ${missing} días cumplidos seguidos para recuperarla`}.`;
   });
 
   private readonly geometry = computed(() => {

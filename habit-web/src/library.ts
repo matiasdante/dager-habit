@@ -9,9 +9,9 @@ declare const BarcodeDetector: (new (options: { formats: string[] }) => Detector
   selector: 'app-library',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="ficha" aria-labelledby="library-title">
+    <section id="biblioteca" class="ficha" aria-labelledby="library-title">
       <h1 id="library-title" class="rule">Biblioteca</h1>
-      <form class="search" (submit)="$event.preventDefault(); search()">
+      <form class="search" (submit)="$event.preventDefault(); search()" aria-label="Buscar libros">
         <label class="field">Título, autor o ISBN
           <input #query type="search" enterkeyhint="search" autocomplete="off" maxlength="120" [value]="text()"
             (input)="text.set(query.value)" placeholder="Por ejemplo: Ficciones">
@@ -21,6 +21,7 @@ declare const BarcodeDetector: (new (options: { formats: string[] }) => Detector
           <button type="button" class="secondary" (click)="scan()">Escanear ISBN</button>
         </div>
       </form>
+      @if (searching()) { <p class="hint" role="status">Buscando libros...</p> }
 
       @if (scanning()) {
         <div class="scanner">
@@ -33,21 +34,19 @@ declare const BarcodeDetector: (new (options: { formats: string[] }) => Detector
       @if (message()) { <p [class]="failed() ? 'error' : 'note'" [attr.role]="failed() ? 'alert' : 'status'">{{ message() }}</p> }
 
       @if (hits(); as found) {
-        @if (searched()) {
-          <h2 class="label">Resultados</h2>
-          <ul class="books">
-            @for (hit of found; track $index) {
-              <li>
-                @if (hit.coverUrl) { <img [src]="hit.coverUrl" alt="" width="44" height="64" loading="lazy" referrerpolicy="no-referrer"> }
-                @else { <span class="cover blank" aria-hidden="true"></span> }
-                <span class="meta"><strong>{{ hit.title }}</strong><span>{{ hit.author }}{{ hit.totalPages ? ', ' + hit.totalPages + ' págs.' : '' }}</span></span>
-                <button type="button" class="secondary add" (click)="add(hit)" [disabled]="busy()">Agregar</button>
-              </li>
-            } @empty {
-              <li class="empty">No encontré ese libro.</li>
-            }
-          </ul>
-        }
+        <h2 class="label">Resultados</h2>
+        <ul class="books">
+          @for (hit of found; track $index) {
+            <li>
+              @if (hit.coverUrl) { <img [src]="hit.coverUrl" alt="" width="44" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer"> }
+              @else { <span class="cover blank" aria-hidden="true"></span> }
+              <span class="meta"><strong>{{ hit.title }}</strong><span>{{ hit.author }}{{ hit.totalPages ? ', ' + hit.totalPages + ' págs.' : '' }}</span></span>
+              <button type="button" class="secondary add" [attr.aria-label]="'Agregar ' + hit.title" (click)="add(hit)" [disabled]="busy()">Agregar</button>
+            </li>
+          } @empty {
+            <li class="empty">No encontré ese libro. Probá con el autor o el ISBN, o agregalo con el título.</li>
+          }
+        </ul>
       }
 
       @if (text().trim().length >= 2) {
@@ -58,16 +57,17 @@ declare const BarcodeDetector: (new (options: { formats: string[] }) => Detector
       <ul class="books">
         @for (book of shown(); track book.id) {
           <li [class.open]="editing()?.id === book.id">
-            @if (book.hasCover) { <img [src]="'/api/books/' + book.id + '/cover'" alt="" width="44" height="64" loading="lazy"> }
+            @if (book.hasCover) { <img [src]="'/api/books/' + book.id + '/cover'" alt="" width="44" height="64" loading="lazy" decoding="async"> }
             @else { <span class="cover blank" aria-hidden="true"></span> }
             <span class="meta"><strong>{{ book.title }}</strong>
               <span>{{ book.author }}</span>
               <span class="mono">{{ progress(book) }}</span></span>
-            <button type="button" class="secondary add" (click)="edit(book)" [attr.aria-expanded]="editing()?.id === book.id">Editar</button>
+            <button type="button" class="secondary add" (click)="edit(book)" [attr.aria-label]="'Editar ' + book.title"
+              [attr.aria-expanded]="editing()?.id === book.id">Editar</button>
             @if (editing()?.id === book.id) {
-              <div class="edit" #form>
+              <form class="edit" #form (submit)="$event.preventDefault(); save(book, form)">
                 <label class="field small">Página en la que vas
-                  <input name="page" type="number" inputmode="numeric" min="0" [value]="book.page ?? ''">
+                  <input name="page" type="number" inputmode="numeric" min="0" [max]="book.totalPages ?? 100000" [value]="book.page ?? ''">
                 </label>
                 @if (!book.totalPages) {
                   <label class="field small">Total de páginas
@@ -75,10 +75,10 @@ declare const BarcodeDetector: (new (options: { formats: string[] }) => Detector
                   </label>
                 }
                 <div class="pair">
-                  <button type="button" class="primary" (click)="save(book, form)">Guardar</button>
+                  <button type="submit" class="primary">Guardar</button>
                   <button type="button" class="secondary" (click)="archive(book)">{{ book.archived ? 'Restaurar' : 'Archivar' }}</button>
                 </div>
-              </div>
+              </form>
             }
           </li>
         } @empty {
@@ -93,7 +93,7 @@ export class Library implements OnDestroy {
   protected readonly store = inject(Store);
   protected readonly text = signal('');
   protected readonly hits = signal<BookHit[] | null>(null);
-  protected readonly searched = signal(false);
+  protected readonly searching = signal(false);
   protected readonly busy = signal(false);
   protected readonly message = signal('');
   protected readonly failed = signal(false);
@@ -103,6 +103,7 @@ export class Library implements OnDestroy {
   protected readonly showArchived = signal(false);
   protected readonly shown = signal<Book[]>([]);
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
+  private readonly query = viewChild<ElementRef<HTMLInputElement>>('query');
   private stream: MediaStream | null = null;
   private loop: ReturnType<typeof setInterval> | undefined;
 
@@ -126,12 +127,17 @@ export class Library implements OnDestroy {
 
   protected async search() {
     const query = this.text().trim();
+    if (this.busy() || query.length < 2) return;
     this.busy.set(true);
+    this.searching.set(true);
     this.notify('');
+    this.hits.set(null);
     try {
-      this.hits.set(await call<BookHit[]>('GET', '/api/books/search?q=' + encodeURIComponent(query)));
-      this.searched.set(true);
+      const hits = await call<BookHit[]>('GET', '/api/books/search?q=' + encodeURIComponent(query));
+      this.hits.set(hits);
+      this.notify(hits.length === 1 ? 'Encontré un libro.' : hits.length ? `Encontré ${hits.length} libros.` : 'Sin resultados.');
     } catch (error) { this.notify(messageOf(error), true); }
+    this.searching.set(false);
     this.busy.set(false);
   }
 
@@ -144,7 +150,8 @@ export class Library implements OnDestroy {
     try {
       const book = await call<Book>('POST', '/api/books', body);
       this.notify(`Agregué "${book.title}".`);
-      this.hits.set(null); this.searched.set(false); this.text.set('');
+      this.hits.set(null); this.text.set('');
+      this.query()?.nativeElement.focus({ preventScroll: true });
       await this.reload();
       await this.store.refresh();
     } catch (error) {

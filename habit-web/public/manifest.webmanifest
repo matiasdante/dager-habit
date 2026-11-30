@@ -5,8 +5,8 @@
   "lang": "es-AR",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1f5f54",
-  "theme_color": "#1f5f54",
+  "background_color": "#183d34",
+  "theme_color": "#183d34",
   "icons": [
     {
       "src": "icons/icon-192.png",

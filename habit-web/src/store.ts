@@ -4,6 +4,14 @@ import { ApiError, AuthState, Book, Me, Pause, PlantInfo, Reviews, call } from '
 export type Tab = 'today' | 'library' | 'settings';
 export type Flow = { kind: 'read'; bookId?: number } | { kind: 'review'; sessionId?: number } | null;
 
+export const TAB_LINKS: Record<Tab, string> = { today: '#hoy', library: '#biblioteca', settings: '#ajustes' };
+
+function currentTab(): Tab {
+  if (location.hash === TAB_LINKS.library) return 'library';
+  if (location.hash === TAB_LINKS.settings) return 'settings';
+  return 'today';
+}
+
 const dayFormat = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 export function addDays(day: string, count: number): string {
@@ -17,7 +25,7 @@ export const shortDay = (day: string) => dayFormat.format(new Date(day + 'T00:00
 
 @Injectable({ providedIn: 'root' })
 export class Store {
-  readonly tab = signal<Tab>('today');
+  readonly tab = signal<Tab>(currentTab());
   readonly flow = signal<Flow>(null);
   readonly me = signal<Me | null>(null);
   readonly books = signal<Book[]>([]);
@@ -37,7 +45,7 @@ export class Store {
     try { this.auth.set(await call<AuthState>('GET', '/api/auth')); }
     catch { this.failed.set('No pude conectarme con el servidor. Revisá tu conexión.'); this.loaded.set(true); return; }
     if (this.auth()?.signedIn) { await this.refresh(); await this.adoptDeviceZone(); }
-    else this.loaded.set(true);
+    else { this.failed.set(''); this.loaded.set(true); }
   }
 
   async refresh() {
@@ -69,7 +77,16 @@ export class Store {
     }
   }
 
-  go(tab: Tab) { this.flow.set(null); this.tab.set(tab); }
+  go(tab: Tab) {
+    if (currentTab() !== tab) history.pushState(null, '', TAB_LINKS[tab]);
+    this.flow.set(null);
+    this.tab.set(tab);
+  }
+
+  restoreTab() {
+    this.flow.set(null);
+    this.tab.set(currentTab());
+  }
   open(flow: Flow) { this.flow.set(flow); }
 
   async close() {

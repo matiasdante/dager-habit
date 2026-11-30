@@ -1,54 +1,144 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { Library } from './library';
 import { Login } from './login';
 import { Read } from './read';
 import { Review } from './review';
 import { Settings } from './settings';
-import { Store, Tab } from './store';
+import { Store, TAB_LINKS, Tab } from './store';
 import { Today } from './today';
+
+const INTRO_TIMEOUT_MS = 2000;
 
 @Component({
   selector: 'app-root',
   imports: [Library, Login, Read, Review, Settings, Today],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:popstate)': 'store.restoreTab()', '(window:keydown.escape)': 'finishIntro()', '(focusin)': 'finishIntro()' },
   template: `
+    @if (introPlaying()) {
+      <div class="launch-intro" aria-hidden="true" (animationend)="onIntroAnimation($event)" (animationcancel)="onIntroAnimation($event)">
+        <p class="launch-wordmark" translate="no">
+          @for (line of introLines; track line.offset) {
+            <span class="launch-line">@for (letter of line.letters; track $index) {
+              <span class="launch-letter" [style.--letter-index]="line.offset + $index">{{ letter }}</span>
+            }</span>
+          }
+        </p>
+      </div>
+    }
+    <a class="skip-link" href="#main" (click)="skip($event)">Ir al contenido</a>
     <header class="bar">
-      <p class="wordmark">The Dager Habit</p>
-      <button type="button" class="pill" (click)="store.go('settings')">{{ store.plant()?.paused ? 'En pausa' : 'Pausa' }}</button>
+      <div class="bar-inner wrap">
+        <p class="wordmark" translate="no">
+          <img src="/icons/icon-192.png" width="36" height="36" alt="">
+          The Dager Habit
+        </p>
+        @if (store.plant()?.paused && !store.flow() && !signedOut()) {
+          <a class="pause-link" [href]="links.settings" (click)="navigate($event, 'settings')">En pausa</a>
+        }
+        @if (store.loaded() && !signedOut() && !store.flow() && !store.failed()) {
+          <nav class="tabs" aria-label="Secciones">
+            @for (tab of tabs; track tab.id) {
+              <a [href]="links[tab.id]" [attr.aria-current]="store.tab() === tab.id ? 'page' : null"
+                (click)="navigate($event, tab.id)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  @switch (tab.id) {
+                    @case ('today') { <path d="M5 4h14v16H5zM8 8h8M8 12h8m-8 4h4" /> }
+                    @case ('library') { <path d="M4 5h4v14H4zM8 5h4v14H8zM14 6l4-1 3 13-4 1z" /> }
+                    @case ('settings') { <path d="M4 6h16M4 12h16M4 18h16" /><path d="M8 4v4m8 2v4m-6 2v4" stroke-width="3" /> }
+                  }
+                </svg>
+                {{ tab.label }}
+              </a>
+            }
+          </nav>
+        }
+      </div>
     </header>
-    <main id="main">
+    <main #content id="main" class="wrap" tabindex="-1">
       @if (store.failed()) {
-        <div class="ficha"><p class="error" role="alert">{{ store.failed() }}</p>
-          <button type="button" class="primary" (click)="store.refresh()">Reintentar</button></div>
+        <div class="ficha"><h1 class="rule">Sin conexión</h1><p class="error" role="alert">{{ store.failed() }}</p>
+          <button type="button" class="primary" (click)="retry()">Reintentar</button></div>
       } @else if (!store.loaded()) {
-        <div class="ficha"><p class="hint">Abriendo tu ficha...</p></div>
-      } @else if (store.auth()?.enabled && !store.auth()?.signedIn) {
-        <app-login />
+        <div class="ficha"><p class="hint" role="status">Abriendo tu ficha...</p></div>
+      } @else if (signedOut()) {
+        <app-login class="screen" />
       } @else if (store.flow(); as flow) {
-        @if (flow.kind === 'read') { <app-read /> } @else { <app-review /> }
+        @if (flow.kind === 'read') { <app-read class="screen" /> } @else { <app-review class="screen" /> }
       } @else {
         @switch (store.tab()) {
-          @case ('today') { <app-today /> }
-          @case ('library') { <app-library /> }
-          @case ('settings') { <app-settings /> }
+          @case ('today') { <app-today class="screen" /> }
+          @case ('library') { <app-library class="screen" /> }
+          @case ('settings') { <app-settings class="screen" /> }
         }
       }
     </main>
-    @if (store.auth()?.signedIn || !store.auth()?.enabled) {
-    <nav class="tabs" aria-label="Secciones">
-      @for (tab of tabs; track tab.id) {
-        <button type="button" [class.active]="store.tab() === tab.id && !store.flow()"
-          [attr.aria-current]="store.tab() === tab.id && !store.flow() ? 'page' : null" (click)="store.go(tab.id)">{{ tab.label }}</button>
-      }
-    </nav>
-    }
   `,
 })
 export class App implements OnInit {
   protected readonly store = inject(Store);
+  protected readonly introPlaying = signal(window.matchMedia('(prefers-reduced-motion: no-preference)').matches);
+  protected readonly introLines = [
+    { letters: [...'THE DAGER'], offset: 0 },
+    { letters: [...'HABIT'], offset: 'THE DAGER'.length },
+  ];
+  protected readonly signedOut = computed(() => !!this.store.auth()?.enabled && !this.store.auth()?.signedIn);
+  protected readonly links = TAB_LINKS;
   protected readonly tabs: { id: Tab; label: string }[] = [
     { id: 'today', label: 'Hoy' }, { id: 'library', label: 'Biblioteca' }, { id: 'settings', label: 'Ajustes' },
   ];
+  private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
+  private readonly screen = computed(() => {
+    if (this.store.failed()) return 'Sin conexión';
+    if (!this.store.loaded()) return '';
+    if (this.signedOut()) return 'Ingresar';
+    const flow = this.store.flow();
+    if (flow) return flow.kind === 'read' ? 'Leer' : 'Repaso';
+    return this.tabs.find(tab => tab.id === this.store.tab())?.label ?? '';
+  });
+  private previousScreen = '';
+  private introTimeout?: number;
+
+  constructor() {
+    if (this.introPlaying()) {
+      this.introTimeout = window.setTimeout(() => this.finishIntro(), INTRO_TIMEOUT_MS);
+      inject(DestroyRef).onDestroy(() => window.clearTimeout(this.introTimeout));
+    }
+    afterRenderEffect(() => {
+      const screen = this.screen();
+      document.title = screen ? `${screen} | The Dager Habit` : 'The Dager Habit';
+      if (this.previousScreen && screen && this.previousScreen !== screen) this.focusContent();
+      this.previousScreen = screen;
+    });
+  }
+
+  protected navigate(event: MouseEvent, tab: Tab) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    this.store.go(tab);
+  }
+
+  protected skip(event: MouseEvent) {
+    event.preventDefault();
+    this.focusContent();
+  }
+
+  protected retry() { return this.store.auth() ? this.store.refresh() : this.store.start(); }
+
+  protected onIntroAnimation(event: AnimationEvent) {
+    if (event.target === event.currentTarget) this.finishIntro();
+  }
+
+  protected finishIntro() {
+    if (!this.introPlaying()) return;
+    window.clearTimeout(this.introTimeout);
+    this.introPlaying.set(false);
+  }
+
+  private focusContent() {
+    this.content().nativeElement.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }
 
   ngOnInit() { return this.store.start(); }
 }

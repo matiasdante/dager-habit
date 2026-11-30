@@ -4,7 +4,7 @@
 
 **Un hábito de lectura que cuesta segundos: leé, contá lo que recordás y repasalo cuando toca. Una planta crece con vos.**
 
-<img src="docs/media/hoy.png" alt="Pantalla Hoy: una ficha con la planta, el calendario de repasos con sellos y el botón para repasar" width="300">
+<img src="docs/media/hoy.png" alt="Pantalla Hoy con el botón para repasar, una lámina de la planta y el calendario con sellos" width="300">
 
 [![Versión](https://img.shields.io/github/v/release/matiasdante/dager-habit?style=flat-square)](https://github.com/matiasdante/dager-habit/releases)
 [![CI](https://github.com/matiasdante/dager-habit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/matiasdante/dager-habit/actions/workflows/ci.yml?query=branch%3Amain)
@@ -29,7 +29,7 @@ No necesita claves ni cuentas. Es una app para vos y tu servidor: una sola base 
 ## Cómo funciona
 
 1. **Agregá un libro** en **Biblioteca**: buscá por título, autor o ISBN, o escaneá el código de barras de la contratapa. Los datos (páginas, año, portada) se completan solos desde fuentes públicas. Si no aparece, "Agregar igual" lo guarda con el título y la app sigue buscándolo después.
-2. **Leé** 10 o 15 minutos, o lo que quieras. Al terminar, escribí o dictá con el micrófono del teclado lo que recordás, sin mirar el libro. Eso es el **volcado**, y es lo único que tenés que cargar.
+2. **Leé** 10 o 15 minutos, o lo que quieras. Durante el temporizador podés activar música ambiente. Al terminar, escribí o dictá con el micrófono del teclado lo que recordás, sin mirar el libro. Eso es el **volcado**, y es lo único que tenés que cargar.
 3. **Repasá** cuando toca. A los 2 días la app te pregunta qué recordás de lo que leíste; después de intentarlo ves tu volcado y elegís **Lo recordaba** o **Me costó**. Los repasos siguen a los 3, 5 y 7 días; si te costó, se repite al día siguiente.
 4. **Cuidá tu planta.** Cada día que hacés un repaso o un volcado, crece: semilla, brote, planta joven, adulta y en flor (1, 3, 7, 14 y 30 días cumplidos). Un día sin cumplir la marchita un nivel durante cuatro días; tres días cumplidos seguidos la recuperan. Si pasan cinco, la planta termina su vida, queda guardada como una marca y tu próximo día cumplido planta una semilla nueva. No hay castigo: es un reinicio.
 5. **Pausá** cuando viajás o te enfermás. Los días pausados y los días sin nada para hacer (sin repasos ni libro en curso) no cuentan ni marchitan.

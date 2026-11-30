@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, inject, signal, viewChild } from '@angular/core';
 import { SessionDetail, call, messageOf } from './api';
 import { Store, shortDay } from './store';
 
@@ -9,7 +9,7 @@ type Step = 'ask' | 'compare' | 'done';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ficha" aria-labelledby="review-title">
-      <h1 id="review-title" class="rule">Repaso</h1>
+      <h1 #title id="review-title" class="rule" tabindex="-1">{{ step() === 'done' ? 'Repaso guardado' : step() === 'compare' ? 'Tu volcado' : 'Repaso' }}</h1>
       @if (session(); as item) {
         @switch (step()) {
           @case ('ask') {
@@ -39,7 +39,7 @@ type Step = 'ask' | 'compare' | 'done';
       } @else if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       } @else {
-        <p class="hint">Buscando tu repaso...</p>
+        <p class="hint" role="status">Buscando tu repaso...</p>
       }
       @if (step() !== 'done') { <button type="button" class="link" (click)="store.close()">Cancelar</button> }
     </section>
@@ -52,8 +52,12 @@ export class Review {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly next = signal('');
+  private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
 
   constructor() {
+    afterRenderEffect(() => {
+      if (this.step() !== 'ask') this.title().nativeElement.focus();
+    });
     const flow = this.store.flow();
     const id = flow?.kind === 'review' ? flow.sessionId : undefined;
     if (!id) { this.error.set('No hay un repaso para hacer.'); return; }
