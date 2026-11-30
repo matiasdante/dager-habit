@@ -1,6 +1,6 @@
 <div align="center">
 
-# The Dager Habit
+# The Dager Habit (tdah)
 
 **Un hábito de lectura que cuesta segundos: leé, contá lo que recordás y repasalo cuando toca. Una planta crece con vos.**
 
