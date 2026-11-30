@@ -1,44 +1,33 @@
 # The Dager Habit
 
-## Mundo visual: ficha de préstamo
+## Mundo visual
 
-La pantalla es la ficha pegada en la contratapa de un libro de biblioteca. Cada repaso es una fecha de vencimiento sellada; ningún logro es un contador ni una barra. El contrato completo vive en [.impeccable/surfaces/src.md](.impeccable/surfaces/src.md).
+Ficha de préstamo en modo **Operate**. La cabecera verde enmarca una ficha clara para la próxima acción, cartulina manila para las fechas y una lámina botánica para la planta. El wordmark, los encabezados, las fechas y los sellos usan Courier Prime. Archivo se usa en el texto de lectura y los controles.
 
-Modo **Operate**: celular primero (390 px), una mano, una acción principal por pantalla. Voseo rioplatense.
+En Hoy, la fecha y la acción aparecen antes de la planta y el calendario. En pantallas anchas, la planta queda al lado de la ficha del día. En móvil, la navegación queda abajo con espacio reservado para la zona segura. Se retira durante Leer y Repaso para evitar salidas accidentales. Los enlaces admiten acceso directo a Hoy, Biblioteca y Ajustes.
 
-## Color
+## Color y componentes
 
 | Rol | Valor | Uso |
 | --- | --- | --- |
-| Verde buckram | `#1F5F54` | Campo del shell, barra de pestañas, botón principal |
-| Manila | `#E3C48C` | Fichas |
-| Blanco hueso | `#FBF6E6` | Campos, texto sobre verde |
-| Tinta | `#2A2118` | Texto y trazos sobre manila |
-| Violeta de sello | `#5B2D8E` | Solo sellos, fechas cumplidas y la flor |
-| Sepia | `#8A6A3B` | Tinta de la planta marchita; nunca texto |
+| Verde buckram oscuro | `#183D34` | Fondo y navegación |
+| Verde de acción | `#1F5F54` | Botón principal con doble filete |
+| Blanco hueso | `#FBF6E6` | Ficha de Hoy y controles |
+| Papel | `#F2E7D0` | Formularios y pantallas interiores |
+| Manila | `#E8D2AB` | Calendario y rótulo de la planta |
+| Tinta | `#2A2118` | Texto principal |
+| Violeta | `#5B2D8E` | Sellos y flor |
+| Sepia | `#8A6A3B` | Planta marchita |
 
-Sin rojo de alerta, degradés, vidrio ni sombras difusas.
+Los estados tienen texto y tratamiento visual. Los objetivos táctiles principales parten de 48 px. El foco usa un anillo, y los cambios de pantalla y de paso de lectura o repaso llevan el foco al inicio del contenido. Los botones comparten el mismo tratamiento de borde, radio y respuesta a la pulsación.
 
-## Tipografía
+## Movimiento y medios
 
-- **Courier Prime** (400 y 700): fechas, sellos, rótulos y el wordmark.
-- **Archivo** (variable): acciones y cuerpo.
-- Cuerpo de 17 px; objetivos táctiles de 48 px o más, botón principal de 64 px.
+Al cargar la página, el nombre aparece letra por letra en dos líneas. La escritura termina antes del zoom y el fondo se desvanece para revelar la app. La secuencia dura 1,44 s y se cierra también al enfocar un control o presionar Escape. La barra queda visible al navegar y solo se funde la vista entrante durante 180 ms. El sello de confirmación se estampa en 180 ms. Con movimiento reducido, la app entra directamente, los cambios de sección son inmediatos y el sello aparece estático.
 
-## Componentes
+La planta conserva su dibujo paramétrico y muestra el estado en texto junto a la imagen.
 
-- **Ficha:** cartulina manila con filete de tinta de 2 px y radio de 14 px. Dentro de la ficha, radios de 8 a 12 px: ninguna píldora.
-- **Botones secundarios y de cabecera:** fondo hueso con filete de tinta; se oscurecen a manila al apoyar el puntero o el dedo.
-- **Botón principal:** verde con doble filete (tinta por fuera, hueso por dentro). Uno por pantalla, en la zona del pulgar.
-- **Sello:** tinta violeta con borde doble, giro de 2 a 4 grados y una pulsación de 180 ms que se apoya sobre la fecha. Con `prefers-reduced-motion` aparece ya estampado. Pendiente lleva borde punteado.
-- **Planta:** una función paramétrica dibuja todo a línea con el mismo esqueleto (`plant.ts`). Etapa de semilla a flor según los días cumplidos; cada nivel de marchitado inclina el tallo, curva las hojas y pasa la tinta de marrón a sepia; la planta que descansa queda acostada y punteada. La marca "Vida N" es un sello circular. Toda etapa tiene texto accesible y no depende del color.
+- `public/media/library-cover*.webp` es una fotografía editorial generada para esta app a partir de una descripción de un libro encuadernado en tela con una hoja seca. Se exportó en dos tamaños WebP, 360 × 240 y 720 × 480. Es decorativa.
+- `public/media/reading-ambience.mp3` es un arreglo instrumental original de 32 segundos, sintetizado localmente. Se reproduce en bucle dentro del temporizador por elección de la persona. El archivo se solicita al reproducir.
 
-## Reglas de copy
-
-- Neutro y sin culpa: "Tenés 2 repasos", nunca "tu planta se muere".
-- La planta que termina su vida es un reinicio registrado: "Vida 1, 9 días. Tu próximo día cumplido planta una semilla nueva".
-- Solo caracteres de un teclado en español o inglés: nada de flechas, puntos medios, comillas angulares ni puntos suspensivos en un solo carácter. Comillas rectas y tres puntos.
-
-## Verificación
-
-Probado en Chromium a 390 px: sin scroll horizontal, objetivos de 44 px o más, foco visible y movimiento reducido. Pendiente de revisar con lector de pantalla y en un iPhone real.
+La [auditoría de UI/UX](../docs/ui-audit.md) registra las comprobaciones y sus límites.

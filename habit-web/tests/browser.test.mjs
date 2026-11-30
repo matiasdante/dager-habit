@@ -81,7 +81,7 @@ after(async () => {
 });
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
-const tab = (page, name) => page.getByRole('navigation', { name: 'Secciones' }).getByRole('button', { name, exact: true });
+const tab = (page, name) => page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name, exact: true });
 const visible = locator => locator.waitFor({ state: 'visible' });
 
 async function open(t, options = {}) {
@@ -95,13 +95,79 @@ async function open(t, options = {}) {
 
 test('Hoy abre en 390 px con la ficha, una sola acción y objetivos de 44 px', async t => {
   const page = await open(t);
-  await visible(page.getByRole('heading', { name: 'Fecha de vencimiento' }));
+  await visible(page.getByRole('heading', { name: 'Hoy', exact: true }));
   await visible(page.getByText('The Dager Habit', { exact: true }));
   const primary = button(page, 'Agregar un libro');
   await visible(primary);
   assert.ok((await primary.boundingBox()).height >= 44);
   for (const name of ['Hoy', 'Biblioteca', 'Ajustes']) assert.ok((await tab(page, name).boundingBox()).height >= 44);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'hay scroll horizontal');
+});
+
+test('el teclado llega al contenido y las secciones admiten enlaces e historial', async t => {
+  const page = await open(t);
+  await visible(page.getByRole('heading', { name: 'Hoy', exact: true }));
+  assert.equal(await page.locator('.launch-intro').count(), 0);
+  assert.equal(await page.locator('.screen').evaluate(element => getComputedStyle(element).animationName), 'none');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator(':focus').textContent(), 'Ir al contenido');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator(':focus').getAttribute('id'), 'main');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator(':focus').textContent(), 'Agregar un libro');
+  await page.keyboard.press('Enter');
+  await visible(page.getByRole('heading', { name: 'Biblioteca' }));
+  assert.equal(new URL(page.url()).hash, '#biblioteca');
+  assert.equal(await tab(page, 'Biblioteca').getAttribute('aria-current'), 'page');
+  await page.goBack();
+  await visible(page.getByRole('heading', { name: 'Hoy', exact: true }));
+  await page.goForward();
+  await page.reload();
+  await visible(page.getByRole('heading', { name: 'Biblioteca' }));
+});
+
+test('la introducción escribe el nombre completo antes del zoom y libera la página al terminar', async t => {
+  const page = await open(t, { reducedMotion: 'no-preference' });
+  const intro = page.locator('.launch-intro');
+  await visible(intro);
+  assert.equal(await intro.getAttribute('aria-hidden'), 'true');
+  assert.equal(await intro.locator('button').count(), 0);
+  const sequence = await intro.evaluate(element => {
+    const wordmark = element.querySelector('.launch-wordmark');
+    const zoom = wordmark.getAnimations()[0].effect;
+    const lastLetter = wordmark.querySelector('.launch-line:last-child .launch-letter:last-child');
+    const letter = lastLetter.getAnimations()[0].effect.getComputedTiming();
+    return {
+      lastLetterEnds: letter.endTime,
+      zoomStarts: zoom.getTiming().duration * zoom.getKeyframes()[1].computedOffset,
+      scale: zoom.getKeyframes().at(-1).transform,
+    };
+  });
+  assert.ok(sequence.lastLetterEnds < sequence.zoomStarts);
+  assert.match(sequence.scale, /^scale\([2-9]/);
+  await intro.waitFor({ state: 'detached' });
+  await visible(page.getByRole('heading', { name: 'Hoy', exact: true }));
+});
+
+test('el teclado conserva el acceso al contenido durante la introducción y las secciones entran con fundido', async t => {
+  const page = await open(t, { reducedMotion: 'no-preference' });
+  const intro = page.locator('.launch-intro');
+  await visible(intro);
+  await page.keyboard.press('Tab');
+  await visible(page.getByRole('link', { name: 'Ir al contenido' }).and(page.locator(':focus')));
+  await intro.waitFor({ state: 'detached' });
+  await page.keyboard.press('Enter');
+  await visible(page.locator('main:focus'));
+  for (const name of ['Biblioteca', 'Ajustes', 'Hoy']) {
+    await tab(page, name).click();
+    await visible(page.getByRole('heading', { name, exact: true }));
+    assert.equal(await page.locator('.screen').evaluate(element => getComputedStyle(element).animationName), 'screen-fade');
+    assert.equal(await page.locator('.launch-intro').count(), 0);
+  }
+  await page.reload();
+  await visible(intro);
+  await page.keyboard.press('Escape');
+  await intro.waitFor({ state: 'detached' });
 });
 
 test('agrega un libro a mano, lee, sella el volcado y ve su calendario', async t => {
@@ -115,7 +181,20 @@ test('agrega un libro a mano, lee, sella el volcado y ve su calendario', async t
   await button(page, 'Leer "Libro de prueba"').click();
   await button(page, 'Empezar').click();
   await visible(page.getByRole('timer'));
+  const music = button(page, 'Música ambiente');
+  const audio = await page.locator('audio').elementHandle();
+  assert.ok(await audio.evaluate(element => element.paused));
+  await music.click();
+  await page.waitForFunction(element => !element.paused && element.currentTime > 0, audio);
+  await visible(music.and(page.locator('[aria-pressed="true"]')));
+  await music.click();
+  await page.waitForFunction(element => element.paused, audio);
+  await visible(music.and(page.locator('[aria-pressed="false"]')));
+  await music.click();
+  await page.waitForFunction(element => !element.paused, audio);
   await button(page, 'Terminé de leer').click();
+  assert.ok(await audio.evaluate(element => element.paused));
+  await visible(page.getByRole('heading', { name: 'Volcado', exact: true }).and(page.locator(':focus')));
   await page.getByLabel(/¿Qué recordás/).fill('Una historia sobre la memoria.');
   await button(page, 'Sellar').click();
   await visible(page.getByText('Sellado', { exact: true }));
@@ -124,7 +203,7 @@ test('agrega un libro a mano, lee, sella el volcado y ve su calendario', async t
 
   await visible(page.getByText('+2 días', { exact: false }));
   await visible(page.getByText('Pendiente', { exact: true }));
-  await visible(page.getByText('Tu primer repaso o volcado planta la semilla.'));
+  await visible(page.getByText('Al cierre del día aparece tu primera semilla.', { exact: true }));
 });
 
 test('el repaso muestra el volcado recién después de intentar recordar y se califica con dos botones', async t => {
@@ -158,8 +237,9 @@ test('Ajustes guarda y quita una pausa', async t => {
   await button(page, 'Pausar esos días').click();
   await visible(page.getByText('Pausa guardada.'));
   await visible(page.getByRole('heading', { name: 'Recordatorios' }));
-  await visible(button(page, 'Quitar'));
-  await button(page, 'Quitar').click();
+  const remove = page.getByRole('button', { name: /^Quitar pausa del/ });
+  await visible(remove);
+  await remove.click();
   await visible(page.getByText('Pausa quitada.'));
 });
 
@@ -175,7 +255,7 @@ test('busca un libro en el catálogo y lo agrega con un toque', { skip: Boolean(
   await page.getByLabel('Título, autor o ISBN').fill('ficciones');
   await button(page, 'Buscar').click();
   await visible(page.getByText('Jorge Luis Borges, 174 págs.'));
-  await button(page, 'Agregar').first().click();
+  await button(page, 'Agregar Ficciones').click();
   await visible(page.getByText('Agregué "Ficciones".'));
   await visible(page.getByText('pág. 0 de 174'));
 });
@@ -186,7 +266,7 @@ test('trae un respaldo de la versión anterior y avisa cuánto importó', async 
   const backup = { version: 1, books: [{ id: 'x', title: 'Libro viejo', author: 'Autora', totalPages: 120, page: 30 }],
     study: { sessions: [{ id: 's', bookId: 'x', step: 'done', recall: 'Lo que recordaba', exam: ['¿Qué?'], closedOn: '2026-11-15' }], attempts: [] } };
   await page.getByLabel('Archivo de respaldo').setInputFiles({ name: 'respaldo.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await visible(page.getByText(/Traje 1 libros y 1 sesiones/));
+  await visible(page.getByText(/Importé 1 libro y 1 sesión/));
   await page.getByLabel('Archivo de respaldo').setInputFiles({ name: 'roto.json', mimeType: 'application/json', buffer: Buffer.from('{no es json') });
   await visible(page.getByText('Ese archivo no es un respaldo válido.'));
 });
@@ -207,10 +287,10 @@ test('activa el acceso con contraseña, vuelve a ingresar y lo desactiva', async
   await visible(page.getByRole('alert').filter({ hasText: 'Usuario o contraseña incorrectos.' }));
   await page.getByLabel('Contraseña').fill('una clave larga');
   await button(page, 'Ingresar').click();
-  await visible(page.getByRole('heading', { name: 'Fecha de vencimiento' }));
+  await visible(page.getByRole('heading', { name: 'Hoy', exact: true }));
 
   await page.reload();
-  await visible(page.getByRole('heading', { name: 'Fecha de vencimiento' }));
+  await visible(page.getByRole('heading', { name: 'Hoy', exact: true }));
   await tab(page, 'Ajustes').click();
   await page.getByLabel('Contraseña', { exact: true }).fill('una clave larga');
   await button(page, 'Desactivar el acceso con contraseña').click();

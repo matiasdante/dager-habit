@@ -19,11 +19,11 @@ Una persona que acaba de leer, con poca energía, que quiere registrar la sesió
 
 THESIS: Cada repaso es una fecha de vencimiento sellada. La pantalla es la ficha pegada en la contratapa de un libro de biblioteca, no un panel de rachas con tarjetas; cada logro es un sello, nunca un contador ni una barra.
 
-OWN-WORLD: Verde buckram #1F5F54 como campo del shell (fondo, barra de pestañas), cartulina manila #E3C48C para las fichas, blanco hueso #FBF6E6 para campos, tinta marrón #2A2118 para texto y trazos, violeta de sello #5B2D8E solo para sellos, fechas cumplidas y la flor. Courier Prime solo en fechas, sellos y rótulos; Archivo en acciones y cuerpo. Sellos con giro de 2 a 4° y tinta despareja, botón principal con doble filete; sin degradés, vidrio ni sombras difusas.
+OWN-WORLD: Verde buckram oscuro #183D34 para la navegación y el fondo. Papel claro para la acción, manila para el calendario y la planta. Courier Prime en títulos, fechas y sellos, Archivo en cuerpo y controles. Violeta de sello #5B2D8E para sellos y flor. Una fotografía editorial de un libro encuadernado en tela acompaña el dibujo de la planta.
 
 STORY: La persona entiende qué toca hoy en un vistazo, toca una vez y ve su fecha sellada. Cree que cuesta segundos y que repasar hace crecer la planta. Si la planta muere, queda una vida registrada y una ficha nueva.
 
-FIRST VIEWPORT: En 390×844, una barra verde con el wordmark «The Dager Habit» y «Pausar». Debajo, una ficha manila de unos 600 px: título «Fecha de vencimiento» sobre una regla, la planta dibujada a línea fina (150 px), cuatro filas de repaso (+2, +3, +5, +7 días) con sello SELLADO o PENDIENTE, y al pie el botón principal verde «Repasar «Dune»» de 64 px, en la zona del pulgar. Barra de tres pestañas (Hoy, Biblioteca, Ajustes) de 76 px.
+FIRST VIEWPORT: En 390 × 844, la cabecera lleva el wordmark «The Dager Habit». La ficha de Hoy muestra la fecha, la próxima acción y el botón principal. Sigue la lámina de la planta y, si hay fechas, el calendario de cuatro filas (+2, +3, +5, +7 días). La navegación inferior ofrece Hoy, Biblioteca y Ajustes. En escritorio, la planta se ubica al lado de la ficha y la navegación sube a la cabecera.
 
 FORM: Ficha de préstamo, posición 1 de mi lista ordenada (la ruleta asignó la 3; elegida por el usuario como IMPECCABLE'S PICK), seed:f12f444b60cbe38c. Firma: el sello, una pulsación de 180 ms que se apoya sobre la fecha; con movimiento reducido aparece ya estampado.
 

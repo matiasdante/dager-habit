@@ -3,6 +3,7 @@ import { PlantView } from './plant';
 import { Store, addDays, shortDay } from './store';
 
 const GAPS = [2, 3, 5, 7];
+const dateFormat = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 @Component({
   selector: 'app-today',
@@ -10,45 +11,78 @@ const GAPS = [2, 3, 5, 7];
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (store.plant(); as plant) {
-      <section class="ficha" aria-labelledby="today-title">
-        <h1 id="today-title" class="rule">Fecha de vencimiento</h1>
-        @if (store.pauses().length && plant.paused) {
-          <p class="note">En pausa. Tu planta espera sin marchitarse.</p>
-        }
-        <app-plant [plant]="plant" />
+      <div class="today">
+        <section id="hoy" class="ficha today-intro" aria-labelledby="today-title">
+          <div class="today-heading">
+            <h1 id="today-title">Hoy</h1>
+            @if (store.reviews(); as reviews) {
+              <time class="mono" [attr.datetime]="reviews.today">{{ date() }}</time>
+            }
+          </div>
+          <div class="today-task">
+            @if (reviewsDue(); as count) {
+              <h2>{{ count === 1 ? 'Tenés un repaso' : 'Tenés ' + count + ' repasos' }}</h2>
+              <p>Intentá recordar lo que leíste antes de ver tu nota.</p>
+            } @else if (store.activeBook()) {
+              <h2>{{ plant.todayDone ? 'Ya cumpliste por hoy' : 'Seguí con tu lectura' }}</h2>
+              <p>{{ upcoming() || 'Cuando termines, anotá lo que recordás.' }}</p>
+            } @else {
+              <h2>Empezá con un libro</h2>
+              <p>Después de leer, anotá lo que recordás. Acá vas a ver cuándo repasarlo.</p>
+            }
+            @if (plant.paused) { <p class="note">Tu planta está en pausa hasta que vuelvas.</p> }
+          </div>
+          <div class="today-actions">
+            <button type="button" class="primary" (click)="main()">{{ label() }}</button>
+            @if (reviewsDue() && store.activeBook()) {
+              <button type="button" class="link" (click)="read()">Leer ahora</button>
+            }
+          </div>
+        </section>
+
+        <section class="ficha plant-card" aria-labelledby="plant-title">
+          <h2 id="plant-title" class="label">Tu planta</h2>
+          <app-plant [plant]="plant" />
+        </section>
 
         @if (rows().length) {
-          <ol class="rows" aria-label="Calendario de repasos">
-            @for (row of rows(); track row.gap) {
-              <li>
-                <span class="mono">+{{ row.gap }} días{{ row.date ? ', ' + row.date : '' }}</span>
-                @switch (row.state) {
-                  @case ('sealed') { <span class="stamp" [style.--tilt.deg]="row.tilt">Sellado</span> }
-                  @case ('pending') { <span class="stamp pending" [style.--tilt.deg]="row.tilt">Pendiente</span> }
-                  @default { <span class="slot" aria-hidden="true"></span> }
-                }
-              </li>
-            }
-          </ol>
-        } @else {
-          <p class="hint">Cuando leas y escribas tu volcado, acá aparece el calendario de repasos.</p>
+          <section class="ficha today-calendar" aria-labelledby="calendar-title">
+            <h2 id="calendar-title" class="label">Calendario de repasos</h2>
+            <p class="calendar-book">{{ featured()?.bookTitle }}</p>
+            <ol class="rows">
+              @for (row of rows(); track row.gap) {
+                <li>
+                  <span class="mono">+{{ row.gap }} días @if (row.date) { <time [attr.datetime]="row.date">{{ day(row.date) }}</time> }</span>
+                  @switch (row.state) {
+                    @case ('sealed') { <span class="stamp" [style.--tilt.deg]="row.tilt">Sellado</span> }
+                    @case ('pending') { <span class="stamp pending" [style.--tilt.deg]="row.tilt">Pendiente</span> }
+                    @default { <span class="hint">Programado</span> }
+                  }
+                </li>
+              }
+            </ol>
+          </section>
         }
-
-        <button type="button" class="primary" (click)="main()">{{ label() }}</button>
-        @if (reviewsDue() && store.activeBook()) {
-          <button type="button" class="link" (click)="read()">Leer ahora</button>
-        }
-      </section>
+      </div>
     }
   `,
 })
 export class Today {
   protected readonly store = inject(Store);
+  protected readonly day = shortDay;
+  protected readonly date = computed(() => {
+    const today = this.store.reviews()?.today;
+    return today ? dateFormat.format(new Date(today + 'T00:00:00Z')) : '';
+  });
 
   protected readonly reviewsDue = computed(() => this.store.reviews()?.due.length ?? 0);
-  private readonly featured = computed(() => {
+  protected readonly featured = computed(() => {
     const reviews = this.store.reviews();
     return reviews?.due[0] ?? reviews?.upcoming[0] ?? null;
+  });
+  protected readonly upcoming = computed(() => {
+    const date = this.store.reviews()?.upcoming[0]?.dueOn;
+    return date ? `Tu próximo repaso es el ${shortDay(date)}.` : '';
   });
 
   protected readonly rows = computed(() => {
@@ -57,7 +91,7 @@ export class Today {
     const due = item.dueOn;
     return GAPS.map((gap, index) => {
       const ahead = GAPS.slice(item.stage + 1, index + 1).reduce((sum, value) => sum + value, 0);
-      const date = index < item.stage ? '' : shortDay(index === item.stage ? due : addDays(due, ahead));
+      const date = index < item.stage ? '' : index === item.stage ? due : addDays(due, ahead);
       const state = index < item.stage ? 'sealed' : index === item.stage ? 'pending' : 'empty';
       return { gap, date, state, tilt: (index % 2 ? 2 : -3) };
     });

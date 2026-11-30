@@ -15,6 +15,11 @@
           "/media/*.woff2"
         ]
       }
+    },
+    {
+      "name": "reading-media",
+      "installMode": "lazy",
+      "resources": { "files": ["/media/*.webp", "/media/*.mp3"] }
     }
   ],
   "navigationUrls": [

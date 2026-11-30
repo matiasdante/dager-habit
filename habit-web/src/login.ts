@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, inject, signal, viewChild } from '@angular/core';
 import { ApiError, call, messageOf } from './api';
 import { Store } from './store';
 
@@ -15,10 +15,11 @@ import { Store } from './store';
         <label class="field">Contraseña
           <input #password type="password" autocomplete="current-password" maxlength="128" required>
         </label>
-        <label class="field" [hidden]="!needsCode()">Código de tu app de autenticación
-          <span class="hint">Seis dígitos. Si perdiste el celular, usá un código de recuperación.</span>
-          <input #code type="text" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="16">
-        </label>
+        <div class="field" [hidden]="!needsCode()">
+          <label for="login-code">Código de tu app de autenticación</label>
+          <span id="login-code-help" class="hint">Seis dígitos. Si perdiste el celular, usá un código de recuperación.</span>
+          <input #code id="login-code" aria-describedby="login-code-help" type="text" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="16" [required]="needsCode()">
+        </div>
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
         <button type="submit" class="primary" [disabled]="busy()">Ingresar</button>
       </form>
@@ -30,6 +31,13 @@ export class Login {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly needsCode = signal(false);
+  private readonly code = viewChild.required<ElementRef<HTMLInputElement>>('code');
+
+  constructor() {
+    afterRenderEffect(() => {
+      if (this.needsCode()) this.code().nativeElement.focus();
+    });
+  }
 
   protected async submit(username: string, password: string, code: string) {
     this.busy.set(true);
