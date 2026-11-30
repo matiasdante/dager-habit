@@ -1,0 +1,98 @@
+name: Android
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compilar y probar el APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: habit-android/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Instalar y sincronizar Capacitor
+        working-directory: habit-android
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run sync
+      - name: Compilar y verificar Android
+        working-directory: habit-android/android
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^v([1-9][0-9]{0,2}|0)\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]]; then
+              echo 'Se esperaba un tag de versión estable vX.Y.Z.' >&2
+              exit 1
+            fi
+            code=$(( BASH_REMATCH[1] * 1000000 + BASH_REMATCH[2] * 1000 + BASH_REMATCH[3] ))
+            ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease \
+              -PhabitVersionName="${GITHUB_REF_NAME#v}" -PhabitVersionCode="$code"
+          else
+            ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+          fi
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag'
+        with:
+          name: android-unsigned
+          path: habit-android/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    name: Firmar y publicar en Releases
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-unsigned
+          path: apk
+      - name: Firmar y verificar el APK
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_B64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          keystore=$(mktemp "$RUNNER_TEMP/dager-habit-XXXXXX.p12")
+          trap 'rm -f -- "$keystore"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$keystore"
+          unset ANDROID_KEYSTORE_B64
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$build_tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias dager-habit \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --out apk/the-dager-habit.apk apk/app-release-unsigned.apk
+          "$build_tools/apksigner" verify --verbose --print-certs apk/the-dager-habit.apk
+          cd apk
+          sha256sum the-dager-habit.apk > the-dager-habit.apk.sha256
+      - name: Publicar la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" apk/the-dager-habit.apk apk/the-dager-habit.apk.sha256 --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" apk/the-dager-habit.apk apk/the-dager-habit.apk.sha256 \
+              --repo "$GITHUB_REPOSITORY" --verify-tag --title "The Dager Habit ${GITHUB_REF_NAME#v}" \
+              --notes 'Instalá el APK en Android 7 o posterior. Abrí **Servidor** en el ingreso y guardá la URL HTTPS de tu instancia.' \
+              --generate-notes
+          fi

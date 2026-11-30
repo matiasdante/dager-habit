@@ -10,7 +10,7 @@
 [![CI](https://github.com/matiasdante/dager-habit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/matiasdante/dager-habit/actions/workflows/ci.yml?query=branch%3Amain)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-f4c430?style=flat-square)](LICENSE)
 
-[Inicio rápido](#inicio-rápido) | [Cómo funciona](#cómo-funciona) | [Acceso y avisos](#acceso-y-avisos) | [Preguntas frecuentes](#preguntas-frecuentes) | [Contribuir](CONTRIBUTING.md) | [Cambios](CHANGELOG.md)
+[Inicio rápido](#inicio-rápido) | [Android](#android) | [Cómo funciona](#cómo-funciona) | [Acceso y avisos](#acceso-y-avisos) | [Preguntas frecuentes](#preguntas-frecuentes) | [Contribuir](CONTRIBUTING.md) | [Cambios](CHANGELOG.md)
 
 </div>
 
@@ -27,6 +27,14 @@ Abrí [http://localhost:8080](http://localhost:8080). Si el puerto está ocupado
 En una instalación nueva, entrá desde esa dirección con el usuario `admin` y dejá la contraseña vacía. Elegí una contraseña de al menos 10 caracteres para abrir la app. Si actualizás una instalación que ya tenía una contraseña, usá tus credenciales actuales.
 
 Las cuentas son locales y los datos se guardan en SQLite en tu servidor.
+
+## Android
+
+1. Descargá `the-dager-habit.apk` desde [GitHub Releases](https://github.com/matiasdante/dager-habit/releases/latest) e instalalo en Android 7 o posterior.
+2. En la app, desplegá **Servidor**, ingresá la URL HTTPS de tu instancia (por ejemplo, `https://thedagerhabit.matutev.com.ar`) y tocá **Conectar**. Usá la URL raíz y un certificado que Android acepte.
+3. Iniciá sesión con tu cuenta. La URL queda guardada en el teléfono. Si querés cambiarla, cerrá sesión y volvé a abrir **Servidor** en la pantalla de ingreso.
+
+El APK usa CapacitorJS 8 y muestra la misma web de tu servidor. Si el WebView de tu teléfono no ofrece escaneo, podés escribir el ISBN. Para recibir recordatorios web, usá la PWA en un navegador compatible.
 
 ## Cómo funciona
 
@@ -82,5 +90,17 @@ Los libros se buscan en Open Library y, si configurás la clave, en Google Books
 ## Desarrollo
 
 La [guía de contribución](CONTRIBUTING.md) explica cómo correr la web y la API por separado, probar cambios y abrir un PR. El modelo de datos está en [docs/database.md](docs/database.md) y la guía de la API en [habit-api/README.md](habit-api/README.md). El proyecto usa la [licencia MIT](LICENSE).
+
+Para compilar Android, instalá Node.js 26, JDK 21 y Android SDK 36. Desde la raíz del repositorio:
+
+```sh
+cd habit-android
+npm ci
+npm run sync
+cd android
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+```
+
+En Windows, usá `gradlew.bat`. El APK de desarrollo queda en `habit-android/android/app/build/outputs/apk/debug/`. GitHub Actions compila Android en cada PR. Al subir un tag `vX.Y.Z`, firma el APK con `ANDROID_KEYSTORE_B64` (PKCS#12 en base64 con alias `dager-habit`) y `ANDROID_KEYSTORE_PASSWORD`, verifica la firma y publica el APK y su SHA-256 en Releases.
 
 El proyecto toma como punto de partida las ideas de Dot Dager sobre lectura y estudio. [Cómo recordar todo lo que leés](https://www.youtube.com/watch?v=6Xij6NcnqLc)
