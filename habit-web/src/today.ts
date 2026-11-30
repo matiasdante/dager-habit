@@ -11,23 +11,24 @@ const dateFormat = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'num
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (store.plant(); as plant) {
-      <div class="today">
-        <section id="hoy" class="ficha today-intro" aria-labelledby="today-title">
-          <div class="today-heading">
+      <section id="hoy" class="workspace-page" aria-labelledby="today-title">
+          <header class="page-heading">
             <h1 id="today-title">Hoy</h1>
             @if (store.reviews(); as reviews) {
-              <time class="mono" [attr.datetime]="reviews.today">{{ date() }}</time>
+              <time [attr.datetime]="reviews.today">{{ date() }}</time>
             }
-          </div>
+          </header>
+      <div class="today">
+        <section class="ficha today-intro" aria-labelledby="today-task-title">
           <div class="today-task">
             @if (reviewsDue(); as count) {
-              <h2>{{ count === 1 ? 'Tenés un repaso' : 'Tenés ' + count + ' repasos' }}</h2>
+              <h2 id="today-task-title" class="label">{{ count === 1 ? 'Tenés un repaso' : 'Tenés ' + count + ' repasos' }}</h2>
               <p>Intentá recordar lo que leíste antes de ver tu nota.</p>
             } @else if (store.activeBook()) {
-              <h2>{{ plant.todayDone ? 'Ya cumpliste por hoy' : 'Seguí con tu lectura' }}</h2>
+              <h2 id="today-task-title" class="label">{{ plant.todayDone ? 'Ya cumpliste por hoy' : 'Seguí con tu lectura' }}</h2>
               <p>{{ upcoming() || 'Cuando termines, anotá lo que recordás.' }}</p>
             } @else {
-              <h2>Empezá con un libro</h2>
+              <h2 id="today-task-title" class="label">Empezá con un libro</h2>
               <p>Después de leer, anotá lo que recordás. Acá vas a ver cuándo repasarlo.</p>
             }
             @if (plant.paused) { <p class="note">Tu planta está en pausa hasta que vuelvas.</p> }
@@ -71,6 +72,7 @@ const dateFormat = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'num
           </section>
         }
       </div>
+      </section>
     }
   `,
 })

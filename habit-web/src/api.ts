@@ -23,7 +23,10 @@ export interface PlantInfo extends PlantState {
 export interface ReviewItem { sessionId: number; bookId: number; bookTitle: string; readOn: string; dueOn: string; stage: number }
 export interface Reviews { today: string; due: ReviewItem[]; upcoming: ReviewItem[] }
 export interface Pause { id: number; from: string; to: string }
-export interface Me { id: number; username: string; isAdmin: boolean; timeZone: string; reminderTime: string | null; devices: number }
+export interface Me {
+  id: number; username: string; isAdmin: boolean; timeZone: string; reminderTime: string | null;
+  reminderRepeats: number; reminderInterval: number | null; devices: number;
+}
 export interface SessionDetail { id: number; bookId: number; bookTitle: string; readOn: string; recall: string | null; dueOn: string | null; stage: number }
 
 export interface AuthState {
@@ -44,7 +47,7 @@ const generic: Record<number, string> = {
 };
 
 /** Todo pedido que cambia datos lleva la cabecera que el servidor exige para descartar pedidos de otros sitios. */
-export async function call<T = void>(method: string, url: string, body?: unknown): Promise<T> {
+async function request(method: string, url: string, body?: unknown): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(url, {
@@ -60,7 +63,24 @@ export async function call<T = void>(method: string, url: string, body?: unknown
     const known = response.status === 401 || response.status === 429 ? problem?.title : undefined;
     throw new ApiError(response.status, first ?? known ?? generic[response.status] ?? 'Algo salió mal. Probá de nuevo.', problem?.requires, problem?.errors);
   }
+  return response;
+}
+
+export async function call<T = void>(method: string, url: string, body?: unknown): Promise<T> {
+  const response = await request(method, url, body);
   return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+export async function downloadBackup(password: string, code: string) {
+  const response = await request('POST', '/api/backups/download', { password, code });
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = response.headers.get('Content-Disposition')?.match(/dager-habit-\d{4}-\d{2}-\d{2}-\d{6}\.sqlite/)?.[0] ?? 'dager-habit.sqlite';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 export const messageOf = (error: unknown) => error instanceof ApiError ? error.message : 'Algo salió mal. Probá de nuevo.';

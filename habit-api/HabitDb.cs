@@ -26,6 +26,10 @@ internal sealed class User
     /// <summary>Hora del aviso diario en minutos desde la medianoche, en la zona de la persona. Null: sin avisos.</summary>
     public int? ReminderMinute { get; set; }
     public DateOnly? LastReminderDay { get; set; }
+    public int ReminderRepeats { get; set; }
+    public int? ReminderInterval { get; set; }
+    public int? LastReminderMinute { get; set; }
+    public int LastReminderCount { get; set; }
 }
 
 /// <summary>Un navegador o celular que aceptó recibir avisos.</summary>
@@ -45,6 +49,8 @@ internal sealed class AppSettings
     public string? VapidPublicKey { get; set; }
     /// <summary>Cifrada con Data Protection.</summary>
     public string? VapidPrivateKey { get; set; }
+    public int? BackupMinuteUtc { get; set; }
+    public int? BackupEveryDays { get; set; }
 }
 
 /// <summary>Sesión iniciada. Se guarda el hash del token, así una copia de la base no sirve para entrar.</summary>

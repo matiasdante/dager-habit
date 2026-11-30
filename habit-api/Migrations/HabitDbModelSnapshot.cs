@@ -58,6 +58,12 @@ namespace Habit.Api.Migrations
                     b.Property<bool>("AuthEnabled")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("BackupEveryDays")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("BackupMinuteUtc")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("VapidPrivateKey")
                         .HasColumnType("TEXT");
 
@@ -362,8 +368,14 @@ namespace Habit.Api.Migrations
                     b.Property<bool>("IsAdmin")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("LastReminderCount")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateOnly?>("LastReminderDay")
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("LastReminderMinute")
+                        .HasColumnType("INTEGER");
 
                     b.Property<long>("LastTotpStep")
                         .HasColumnType("INTEGER");
@@ -374,7 +386,13 @@ namespace Habit.Api.Migrations
                     b.Property<string>("PasswordHash")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("ReminderInterval")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("ReminderMinute")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ReminderRepeats")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("TimeZone")
@@ -406,7 +424,9 @@ namespace Habit.Api.Migrations
                             Id = 1,
                             FailedLogins = 0,
                             IsAdmin = true,
+                            LastReminderCount = 0,
                             LastTotpStep = 0L,
+                            ReminderRepeats = 0,
                             TimeZone = "UTC",
                             TotpEnabled = false,
                             Username = "local"

@@ -6,7 +6,7 @@ using WebPush;
 internal sealed record SubscribeKeys(string? P256dh, string? Auth);
 internal sealed record SubscribeRequest(string? Endpoint, SubscribeKeys? Keys);
 internal sealed record UnsubscribeRequest(string? Endpoint);
-internal sealed record ReminderChange(string? Time);
+internal sealed record ReminderChange(string? Time, int? Repeats, int? Interval);
 
 internal sealed record VapidKeys(string Subject, string PublicKey, string PrivateKey);
 internal sealed record PushMessage(string Title, string Body);
@@ -27,7 +27,7 @@ internal sealed class WebPushSender(ILogger<WebPushSender> log) : IPushSender
         {
             notification = new
             {
-                title = message.Title, body = message.Body, icon = "icons/icon-192.png",
+                title = message.Title, body = message.Body, icon = "icons/icon-192.png", tag = "dager-habit-reminder", renotify = true,
                 data = new { onActionClick = new { @default = new { operation = "navigateLastFocusedOrOpen", url = "/" } } }
             }
         });
@@ -55,19 +55,22 @@ internal sealed class VapidStore(HabitDb db, IDataProtectionProvider protection,
 {
     public async Task<VapidKeys> GetAsync(CancellationToken cancellation)
     {
-        var settings = await db.Settings.FirstOrDefaultAsync(cancellation);
-        if (settings is null) db.Settings.Add(settings = new AppSettings { Id = 1 });
+        var settings = await db.Settings.AsNoTracking().SingleOrDefaultAsync(item => item.Id == 1, cancellation);
         var protector = protection.CreateProtector("vapid");
-        if (settings.VapidPublicKey is null || settings.VapidPrivateKey is null)
+        if (settings?.VapidPublicKey is null || settings.VapidPrivateKey is null)
         {
             var generated = VapidHelper.GenerateVapidKeys();
-            settings.VapidPublicKey = generated.PublicKey;
-            settings.VapidPrivateKey = protector.Protect(generated.PrivateKey);
-            await db.SaveChangesAsync(cancellation);
+            var encrypted = protector.Protect(generated.PrivateKey);
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO Settings (Id, AuthEnabled, VapidPublicKey, VapidPrivateKey) VALUES (1, 0, {generated.PublicKey}, {encrypted})
+                ON CONFLICT(Id) DO UPDATE SET VapidPublicKey = excluded.VapidPublicKey, VapidPrivateKey = excluded.VapidPrivateKey
+                WHERE Settings.VapidPublicKey IS NULL OR Settings.VapidPrivateKey IS NULL
+                """, cancellation);
+            settings = await db.Settings.AsNoTracking().SingleAsync(item => item.Id == 1, cancellation);
         }
         // El asunto identifica quién envía ante el servicio de push; es el proyecto, no una persona.
         return new VapidKeys(config["VAPID_SUBJECT"] is { Length: > 0 } subject ? subject : "https://github.com/matiasdante/dager-habit",
-            settings.VapidPublicKey, protector.Unprotect(settings.VapidPrivateKey));
+            settings.VapidPublicKey!, protector.Unprotect(settings.VapidPrivateKey!));
     }
 }
 
@@ -116,14 +119,21 @@ internal static class PushEndpoints
         {
             if (!AppAccess.IsBrowserRequest(context)) return Results.StatusCode(403);
             int? minute = null;
+            var repeats = change.Repeats ?? 0;
             if (change.Time is not null)
             {
                 if (!TimeOnly.TryParseExact(change.Time, "HH:mm", out var time))
                     return Results.ValidationProblem(new Dictionary<string, string[]> { ["time"] = ["Elegí una hora válida."] });
                 minute = time.Hour * 60 + time.Minute;
+                if (repeats is < 0 or > 2)
+                    return Results.ValidationProblem(new Dictionary<string, string[]> { ["repeats"] = ["Elegí entre cero y dos repeticiones."] });
+                if (repeats > 0 && change.Interval is not (30 or 60 or 120))
+                    return Results.ValidationProblem(new Dictionary<string, string[]> { ["interval"] = ["Elegí 30, 60 o 120 minutos."] });
             }
             var user = await db.Users.FirstAsync(item => item.Id == current.Id, cancellation);
-            (user.ReminderMinute, user.LastReminderDay) = (minute, null);
+            user.ReminderMinute = minute;
+            user.ReminderRepeats = minute is null ? 0 : repeats;
+            user.ReminderInterval = user.ReminderRepeats > 0 ? change.Interval : null;
             await db.SaveChangesAsync(cancellation);
             return Results.NoContent();
         });
@@ -135,7 +145,7 @@ internal static class PushEndpoints
             var sent = 0;
             foreach (var device in await db.Devices.ToListAsync(cancellation))
             {
-                var result = await sender.SendAsync(device, new PushMessage("Así van a verse tus avisos", "Si lo ves, los recordatorios funcionan."), keys, cancellation);
+                var result = await sender.SendAsync(device, new PushMessage("🌱 Tu jardín está listo", "📚 Así se ven tus recordatorios de The Dager Habit."), keys, cancellation);
                 if (result == PushResult.Sent) sent++;
                 else if (result == PushResult.Gone) db.Devices.Remove(device);
             }
@@ -145,7 +155,7 @@ internal static class PushEndpoints
     }
 }
 
-/// <summary>Cada minuto revisa a quién le toca el aviso: a lo sumo uno por día, y solo si hay algo para hacer y el día no se cumplió.</summary>
+/// <summary>Cada minuto revisa el horario y las repeticiones de quienes tienen avisos activos.</summary>
 internal sealed class ReminderWorker(IServiceScopeFactory scopes, ILogger<ReminderWorker> log) : BackgroundService
 {
     private const int WindowMinutes = 180;
@@ -183,7 +193,11 @@ internal sealed class ReminderWorker(IServiceScopeFactory scopes, ILogger<Remind
         var db = services.GetRequiredService<HabitDb>();
         var now = await services.GetRequiredService<UserClock>().NowAsync(cancellation);
         var user = await db.Users.FirstAsync(item => item.Id == id, cancellation);
-        if (user.LastReminderDay == now.Day || now.Minute < user.ReminderMinute || now.Minute > user.ReminderMinute + WindowMinutes) return;
+        if (user.ReminderMinute is not int reminder || now.Minute < reminder) return;
+        var sentToday = user.LastReminderDay == now.Day ? Math.Max(1, user.LastReminderCount) : 0;
+        if (sentToday >= 1 + user.ReminderRepeats) return;
+        if (sentToday == 0 ? now.Minute > reminder + WindowMinutes
+            : now.Minute < (user.LastReminderMinute ?? reminder) + (user.ReminderInterval ?? 60)) return;
         var devices = await db.Devices.ToListAsync(cancellation);
         if (devices.Count == 0) return;
         if (await db.Activity.AnyAsync(item => item.LocalDay == now.Day && item.Kind != ActivityKind.SessionStarted, cancellation) ||
@@ -194,8 +208,8 @@ internal sealed class ReminderWorker(IServiceScopeFactory scopes, ILogger<Remind
         if (due == 0 && !hasBook) return;
         // Tono neutro: dice qué hay para hacer, sin reproches ni pérdidas.
         var message = due > 0
-            ? new PushMessage(due == 1 ? "Tenés 1 repaso" : $"Tenés {due} repasos", "Te lleva un par de minutos.")
-            : new PushMessage("¿15 minutos de lectura?", "Leé un rato y después contá lo que recordás.");
+            ? new PushMessage(due == 1 ? "🌿 Tenés un repaso" : $"🌿 Tenés {due} repasos", "Volvé a lo que leíste en un par de minutos.")
+            : new PushMessage("🌱 ¿Un rato para leer?", "📖 Abrí tu libro y después anotá lo que te quedó.");
 
         var keys = await services.GetRequiredService<VapidStore>().GetAsync(cancellation);
         var sender = services.GetRequiredService<IPushSender>();
@@ -206,7 +220,12 @@ internal sealed class ReminderWorker(IServiceScopeFactory scopes, ILogger<Remind
             if (result == PushResult.Sent) delivered = true;
             else if (result == PushResult.Gone) db.Devices.Remove(device);
         }
-        if (delivered) user.LastReminderDay = now.Day;
+        if (delivered)
+        {
+            user.LastReminderDay = now.Day;
+            user.LastReminderMinute = now.Minute;
+            user.LastReminderCount = sentToday + 1;
+        }
         await db.SaveChangesAsync(cancellation);
     }
 }

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, WritableSignal, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { call } from './api';
 import { Access } from './access';
+import { Backups } from './backups';
 import { FieldFeedback, FormFeedback, FormNotice } from './form-feedback';
 import { Reminders } from './reminders';
 import { SoundEffects } from './sound-effects';
@@ -10,16 +11,16 @@ const SECTION_COPY: Record<SettingsSection, { title: string; description: string
   habito: { title: 'Hábito', description: 'Pausas, plantas y zona horaria', icon: 'M12 20V9m0 5Q5 14 5 6q7 0 7 8m0 2q7 0 7-8-7 0-7 8M7 20h10' },
   avisos: { title: 'Avisos y sonido', description: 'Recordatorios y efectos de la app', icon: 'M9 18h6m-5 2a2 2 0 004 0M5 16h14l-2-3V9a5 5 0 00-10 0v4z' },
   cuenta: { title: 'Cuenta y acceso', description: 'Sesión, contraseña y personas', icon: 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m12-13a4 4 0 11-8 0 4 4 0 018 0z' },
-  datos: { title: 'Datos y respaldo', description: 'Importación y privacidad', icon: 'M4 4h16v5H4zm2 5v11h12V9m-9 4h6' },
+  datos: { title: 'Datos y respaldo', description: 'Copias, importación y privacidad', icon: 'M4 4h16v5H4zm2 5v11h12V9m-9 4h6' },
 };
 
 @Component({
   selector: 'app-settings',
-  imports: [Access, Reminders, FieldFeedback, FormNotice],
+  imports: [Access, Backups, Reminders, FieldFeedback, FormNotice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section id="ajustes" class="settings" [class.settings-detail]="store.settingsSection()" aria-labelledby="settings-title">
-      <header class="settings-heading">
+    <section id="ajustes" class="workspace-page settings" [class.settings-detail]="store.settingsSection()" aria-labelledby="settings-title">
+      <header class="page-heading">
         <h1 #overview id="settings-title" tabindex="-1">Ajustes</h1>
       </header>
       <div class="settings-layout">
@@ -112,6 +113,7 @@ const SECTION_COPY: Record<SettingsSection, { title: string; description: string
             }
             @case ('cuenta') { <app-access class="settings-content-stack" /> }
             @case ('datos') {
+              @if (store.me()?.isAdmin) { <app-backups class="settings-content-stack" /> }
               <section class="ficha settings-card">
                 <h3>Respaldo de la versión anterior</h3>
                 <p class="hint" id="backup-help">Importá el respaldo (.json) para recuperar tus libros y sesiones cerradas. Los repasos se reprograman para los próximos días.</p>
