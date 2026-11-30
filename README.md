@@ -12,7 +12,7 @@
 [![CI](https://github.com/matiasdante/dager-habit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/matiasdante/dager-habit/actions/workflows/ci.yml?query=branch%3Amain)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-f4c430?style=flat-square)](LICENSE)
 
-[Inicio rápido](#inicio-rápido) | [Android](#android) | [Cómo funciona](#cómo-funciona) | [Acceso y avisos](#acceso-y-avisos) | [Preguntas frecuentes](#preguntas-frecuentes) | [Contribuir](CONTRIBUTING.md) | [Cambios](CHANGELOG.md)
+[Inicio rápido](#inicio-rápido) | [Android](#android) | [Cómo funciona](#cómo-funciona) | [Repaso con IA](#repaso-con-ia) | [Acceso y avisos](#acceso-y-avisos) | [Preguntas frecuentes](#preguntas-frecuentes) | [Contribuir](CONTRIBUTING.md) | [Cambios](CHANGELOG.md)
 
 </div>
 
@@ -50,6 +50,18 @@ En **Libre**, la app mide el tiempo entre **Empezar** y **Terminé de leer**. Co
 
 La web es una PWA en Angular 22 que podés instalar desde el navegador. La API en ASP.NET Core 10 la sirve y guarda todo en SQLite. Cada acción registra la hora a la que la hacés, para poder sugerir mejores horarios más adelante.
 
+## Repaso con IA
+
+Entrá en **Ajustes → Repaso con IA**, elegí el proveedor e ingresá el identificador del modelo y su clave de API, si la pide. Podés usar Gemini, ChatGPT (OpenAI), Claude, OpenRouter, OpenCode Console, Groq, Ollama, LM Studio u otro proveedor compatible con Chat Completions de OpenAI. En OpenCode usá un modelo pago de Chat Completions disponible para clientes externos. [API de OpenCode](https://opencode.ai/docs/console/api/inference/)
+
+Después de activar el repaso y guardar algún volcado, aparecen hasta tres preguntas de opción múltiple al empezar a leer. Se hace una vez por día según tu zona horaria. Podés omitirlo y continuar a la lectura en cualquier momento. Los repasos espaciados del calendario siguen su propio ritmo.
+
+El temporizador da 30 segundos por pregunta. En los últimos segundos el tic se acelera. Al vencer, la campana marca el cierre y se muestra la opción correcta con su explicación. Podés desactivar el límite en **Repaso con IA** y silenciar los efectos en **Avisos y sonido**.
+
+La configuración es por cuenta y empieza desactivada. La clave se guarda cifrada en tu servidor. Para generar las preguntas, el proveedor recibe fragmentos de hasta tres volcados recientes y puede cobrar según tu cuenta. Podés borrar la configuración, la clave y el repaso guardado desde el mismo ajuste.
+
+Para Ollama, LM Studio u otro endpoint compatible, agregá su origen a `HABIT_AI_ORIGINS` en el `.env` del servidor y volvé a levantar el contenedor. El origen incluye esquema, host y puerto. Por ejemplo, `HABIT_AI_ORIGINS=http://ollama:11434,https://modelos.ejemplo.com`. En Ajustes ingresá la base completa, por ejemplo `http://ollama:11434/v1`. La dirección tiene que ser accesible desde el contenedor de The Dager Habit.
+
 ## Acceso y avisos
 
 **Cuentas y segundo factor.** La app siempre requiere iniciar sesión. En **Ajustes > Cuenta y acceso > Personas**, la administración puede crear cuentas con sus propios datos. Para confirmar el alta se pide la contraseña de la cuenta administradora. También podés activar un segundo factor con Bitwarden, Google Authenticator u otra app de códigos. Guardá los diez códigos de recuperación que muestra la app.
@@ -76,6 +88,7 @@ Todo es opcional. Copiá [habit-api/.env.example](habit-api/.env.example) a `.en
 | `OPENLIBRARY_CONTACT` | Un contacto tuyo que Open Library recibe en cada consulta, como pide su política. |
 | `GOOGLE_BOOKS_API_KEY` | Suma Google Books como fuente de datos de libros. Sin clave, Google rechaza las consultas, así que no se usa. |
 | `VAPID_SUBJECT` | Identifica al servidor ante los servicios de avisos. Por defecto, este proyecto. |
+| `HABIT_AI_ORIGINS` | Orígenes de IA personalizados autorizados, separados por comas. |
 
 Los libros se buscan en Open Library y, si configurás la clave, en Google Books. Cada dato que falta se completa con la siguiente fuente. Las portadas se bajan de a una, con un tope de tamaño, y quedan en tu volumen.
 
@@ -83,9 +96,9 @@ Los libros se buscan en Open Library y, si configurás la clave, en Google Books
 
 **¿Dónde quedan mis datos?** En `habit.db`, la base SQLite del volumen `data`. Desde **Ajustes > Datos y respaldo**, la administración puede descargar esa base en un archivo `.sqlite` o programar una copia diaria o semanal. Los horarios automáticos usan UTC. El servidor mantiene la última copia en `backups/automatic.sqlite`, dentro del mismo volumen.
 
-**¿Cómo recupero una copia SQLite?** Detené la app y mové `habit.db` a un lugar seguro, junto con `habit.db-wal` y `habit.db-shm` si existen. Usá la copia como `habit.db` en el directorio de datos y volvé a levantar la app. Conservá `keys/` para que el segundo factor y los avisos sigan funcionando, y `covers/` para mantener las portadas descargadas. El archivo SQLite incluye los datos de todas las cuentas del servidor. Guardalo en un lugar privado y fuera del volumen si querés cubrir la pérdida del disco.
+**¿Cómo recupero una copia SQLite?** Detené la app y mové `habit.db` a un lugar seguro, junto con `habit.db-wal` y `habit.db-shm` si existen. Usá la copia como `habit.db` en el directorio de datos y volvé a levantar la app. Conservá `keys/` para mantener el segundo factor, los avisos y las claves de IA, y `covers/` para las portadas descargadas. El archivo SQLite incluye los datos de todas las cuentas del servidor. Guardalo en un lugar privado y fuera del volumen si querés cubrir la pérdida del disco.
 
-**¿Vengo de la versión anterior?** Exportá el respaldo desde ella e importalo en **Ajustes**, sección *Respaldo de la versión anterior*. Traemos tus libros y tus sesiones cerradas, con el volcado y las preguntas del examen. Los repasos arrancan de nuevo, repartidos en la próxima semana. La IA, NotebookLM y el token de la app ya no existen.
+**¿Vengo de la versión anterior?** Exportá el respaldo desde ella e importalo en **Ajustes**, sección *Respaldo de la versión anterior*. Traemos tus libros y tus sesiones cerradas, con el volcado y las preguntas del examen. Los repasos arrancan de nuevo, repartidos en la próxima semana.
 
 **¿Puedo usarla sin conexión?** Podés abrirla instalada, pero registrar sesiones y repasos necesita el servidor.
 
@@ -93,7 +106,7 @@ Los libros se buscan en Open Library y, si configurás la clave, en Google Books
 
 **¿Funciona el escaneo en mi celular?** Usa el lector de códigos del navegador. Si el tuyo no lo ofrece, la app lo avisa y podés escribir el ISBN en el buscador.
 
-**¿Se envían mis datos a algún lado?** Solo se consulta el catálogo de libros con el título o ISBN que buscás y, si activás los avisos, el servicio de notificaciones de tu navegador recibe el aviso cifrado.
+**¿Se envían mis datos a algún lado?** El catálogo recibe el título o ISBN que buscás. Si activás los avisos, el servicio de notificaciones recibe el aviso cifrado. Si activás el repaso con IA, tu proveedor recibe los fragmentos de los volcados para generar las preguntas.
 
 ## Desarrollo
 

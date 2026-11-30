@@ -66,9 +66,9 @@ import { Today } from './today';
         @if (flow.kind === 'read') { <app-read class="screen" /> } @else { <app-review class="screen" /> }
       } @else {
         @switch (store.tab()) {
-          @case ('today') { <app-today class="screen" /> }
-          @case ('library') { <app-library class="screen" /> }
-          @case ('settings') { <app-settings class="screen" /> }
+          @case ('today') { <app-today class="screen tab-screen" /> }
+          @case ('library') { <app-library class="screen tab-screen" /> }
+          @case ('settings') { <app-settings class="screen tab-screen" /> }
         }
       }
     </main>

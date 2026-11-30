@@ -6,7 +6,9 @@ Ficha de préstamo en modo **Operate**. La cabecera verde enmarca una ficha clar
 
 Hoy, Biblioteca y Ajustes usan el mismo ancho de contenido, encabezado sobre fondo verde y escala de Courier Prime. Las fichas usan la misma base de papel, radio y espaciado. En Hoy, la fecha y la acción aparecen antes de la planta y el calendario. En pantallas anchas, la planta queda al lado de la ficha del día. En móvil, la navegación queda abajo con espacio reservado para la zona segura. Se retira durante Leer y Repaso para evitar salidas accidentales. Los enlaces admiten acceso directo a Hoy, Biblioteca y Ajustes.
 
-En Ajustes, el índice lateral de escritorio deja a la vista las cuatro secciones. En móvil, las categorías son tarjetas de entrada y cada sección tiene un enlace de vuelta al índice. Los campos muestran su error debajo del control, con foco en el primero que hay que corregir. El selector de servidor de Android usa la misma paleta de papel, tinta y verde, con una ficha desplazable para editar la URL.
+En Ajustes, el índice lateral de escritorio deja a la vista las cinco secciones. En móvil, las categorías son tarjetas de entrada y cada sección tiene un enlace de vuelta al índice. Los campos muestran su error debajo del control, con foco en el primero que hay que corregir. El selector de servidor de Android usa la misma paleta de papel, tinta y verde, con una ficha desplazable para editar la URL.
+
+El repaso diario de memoria usa una ficha manila para la pregunta y cuatro opciones de papel con controles de radio. La barra de tiempo se agota durante 30 segundos y muestra los segundos restantes. Con movimiento reducido avanza por pasos. El tic se acelera al final. Una campana y un aviso textual marcan el vencimiento. Al responder o vencer el tiempo aparece la explicación y un rótulo distingue la opción correcta. La acción siguiente lleva a otra pregunta o arranca la lectura. La opción de omitir deja la lectura disponible durante la carga y ante fallas del proveedor.
 
 ## Color y componentes
 
@@ -25,7 +27,7 @@ Los estados tienen texto y tratamiento visual. Los objetivos táctiles principal
 
 ## Movimiento y medios
 
-Al cargar la página, el nombre aparece letra por letra en dos líneas. La escritura termina antes del zoom y el fondo se desvanece para revelar la pantalla inicial. La secuencia dura 1,44 s y se cierra también al enfocar un control o presionar Escape. Una vez que el ingreso queda confirmado, se repite el zoom con el nombre completo para revelar la app. La barra queda visible al navegar y solo se funde la vista entrante durante 180 ms. El sello de confirmación se estampa en 180 ms. Con movimiento reducido, la app entra directamente, los cambios de sección son inmediatos y el sello aparece estático.
+Al cargar la página, el nombre aparece letra por letra en dos líneas. La escritura termina antes del zoom y el fondo se desvanece para revelar la pantalla inicial. La secuencia dura 1,44 s y se cierra también al enfocar un control o presionar Escape. Una vez que el ingreso queda confirmado, se repite el zoom con el nombre completo para revelar la app. Al navegar entre Hoy, Biblioteca y Ajustes, la barra queda visible y la vista entrante se funde durante 300 ms. El sello de confirmación se estampa en 180 ms. Con movimiento reducido, la app entra directamente, los cambios de sección son inmediatos y el sello aparece estático.
 
 La planta conserva su dibujo paramétrico y muestra el estado y el saldo de abono en texto. Tras el sello, los tres chorros marcan el riego y aparece el crecimiento que se acredita al cierre del día. Con movimiento reducido se muestra el resultado directo. Los sonidos se pueden apagar en Ajustes.
 

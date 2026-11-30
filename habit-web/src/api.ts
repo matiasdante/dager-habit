@@ -25,7 +25,7 @@ export interface Reviews { today: string; due: ReviewItem[]; upcoming: ReviewIte
 export interface Pause { id: number; from: string; to: string }
 export interface Me {
   id: number; username: string; isAdmin: boolean; timeZone: string; reminderTime: string | null;
-  reminderRepeats: number; reminderInterval: number | null; devices: number;
+  reminderRepeats: number; reminderInterval: number | null; devices: number; aiEnabled: boolean;
 }
 export interface SessionDetail { id: number; bookId: number; bookTitle: string; readOn: string; recall: string | null; dueOn: string | null; stage: number }
 
@@ -47,11 +47,11 @@ const generic: Record<number, string> = {
 };
 
 /** Todo pedido que cambia datos lleva la cabecera que el servidor exige para descartar pedidos de otros sitios. */
-async function request(method: string, url: string, body?: unknown): Promise<Response> {
+async function request(method: string, url: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(url, {
-      method, headers: { 'X-Habit-Request': '1', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      method, signal, headers: { 'X-Habit-Request': '1', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -66,8 +66,8 @@ async function request(method: string, url: string, body?: unknown): Promise<Res
   return response;
 }
 
-export async function call<T = void>(method: string, url: string, body?: unknown): Promise<T> {
-  const response = await request(method, url, body);
+export async function call<T = void>(method: string, url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const response = await request(method, url, body, signal);
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 

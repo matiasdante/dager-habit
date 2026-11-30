@@ -1,14 +1,15 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { ApiError, call, messageOf } from './api';
 import { ActivitySeal } from './activity-seal';
+import { DailyQuiz } from './daily-quiz';
 import { SoundEffects } from './sound-effects';
 import { Store, shortDay } from './store';
 
-type Step = 'setup' | 'reading' | 'recall' | 'done';
+type Step = 'setup' | 'quiz' | 'reading' | 'recall' | 'done';
 
 @Component({
   selector: 'app-read',
-  imports: [ActivitySeal],
+  imports: [ActivitySeal, DailyQuiz],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ficha" aria-labelledby="read-title">
@@ -49,6 +50,10 @@ type Step = 'setup' | 'reading' | 'recall' | 'done';
             </div>
           }
           <button type="button" class="primary" (click)="start()" [disabled]="busy() || !bookId() || !!store.draft()">Empezar</button>
+        }
+        @case ('quiz') {
+          <h1 #stepTitle id="read-title" class="rule" tabindex="-1">Repaso de memoria</h1>
+          <app-daily-quiz (continueReading)="startSession()" />
         }
         @case ('reading') {
           <h1 #stepTitle id="read-title" class="rule" tabindex="-1">Leyendo</h1>
@@ -139,6 +144,7 @@ export class Read implements OnDestroy {
   private readonly draftOwner = this.store.me()?.id;
   private sessionId = 0;
   private startedAt = 0;
+  private checkedQuiz = false;
   private timer: ReturnType<typeof setInterval> | undefined;
 
   protected readonly book = computed(() => this.books().find(book => book.id === this.bookId()));
@@ -181,8 +187,16 @@ export class Read implements OnDestroy {
     this.musicError.set('No pude reproducir la música. Podés seguir leyendo.');
   }
 
-  protected async start() {
+  protected start() {
+    if (this.store.me()?.aiEnabled && !this.checkedQuiz) {
+      this.sounds.prepareQuiz();
+      this.step.set('quiz');
+    } else void this.startSession();
+  }
+
+  protected async startSession() {
     if (this.store.draft() || this.busy()) return;
+    this.checkedQuiz = true;
     this.busy.set(true);
     this.error.set('');
     try {
@@ -194,6 +208,7 @@ export class Read implements OnDestroy {
       this.pageTo.set(String(this.book()?.page ?? ''));
       this.step.set('reading');
     } catch (error) {
+      this.step.set('setup');
       this.error.set(messageOf(error));
     }
     this.busy.set(false);
