@@ -20,19 +20,19 @@ Hacer que leer deje huella: la persona lee, cuenta lo que recuerda y la app le p
 
 ## Positioning
 
-Un hábito de lectura con recuperación activa cuyo costo de carga tiende a cero (voz, un toque, recordatorios) y que corre en el servidor de la propia persona, sin cuentas ajenas ni claves obligatorias.
+Un hábito de lectura con recuperación activa cuyo costo de carga tiende a cero (voz, un toque, recordatorios) y que corre en el servidor de la propia persona con cuentas locales.
 
 ## Operating Context
 
 - Self-hosted: cada persona despliega su instancia (Docker). Los datos viven en un archivo SQLite en su servidor.
 - Web Push y la instalación como PWA requieren HTTPS (localhost queda exento). La documentación nombra servicios genéricos: un servidor web (proxy inverso), una VPN y un certificado que el navegador acepte. Un certificado autofirmado no está verificado para push en celulares (ver "Sin decidir").
-- El login arranca deshabilitado. Se activa desde Ajustes: usuario local con contraseña y, opcional, segundo factor TOTP (Bitwarden, Google Authenticator), sin correo.
+- El ingreso con cuenta local es obligatorio. La cuenta inicial `admin` elige una contraseña en su primer ingreso local. El segundo factor TOTP sigue disponible sin correo.
 - Voseo rioplatense en toda la interfaz.
 
 ## Capabilities and Constraints
 
 Confirmado para la v1:
-- Cuentas locales opcionales (desactivadas por defecto), 2FA TOTP opcional, sin correo.
+- Cuentas locales obligatorias y 2FA TOTP opcional, sin correo.
 - Biblioteca, sesión de lectura y repasos espaciados.
 - Captura por voz del volcado de memoria con el dictado del teclado del celular, sin API de reconocimiento propia.
 - Recordatorios push desde la PWA.

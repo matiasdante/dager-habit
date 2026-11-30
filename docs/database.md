@@ -2,9 +2,9 @@
 
 SQLite en `habit.db`, dentro de `HABIT_DATA_DIR` (en Docker, el volumen `/app/data`). Las migraciones viven en `habit-api/Migrations`. Esta versión documenta lo que existe hoy; cada bloque del plan agrega sus tablas junto con su migración.
 
-Toda tabla de datos personales lleva `UserId`. `HabitDb` aplica un filtro global por la persona de la petición, y con el login apagado esa persona es el usuario local (`Id = 1`, creado por la migración inicial).
+Toda tabla de datos personales lleva `UserId`. `HabitDb` aplica un filtro global por la persona autenticada en la petición.
 
-Con el acceso apagado (el estado inicial) toda petición es del usuario local. Al activarlo, ese mismo usuario recibe nombre y contraseña, así conserva sus datos. Las tablas de acceso no llevan filtro por persona porque se consultan antes de saber quién es. Las claves de Data Protection viven en `keys/` dentro de `HABIT_DATA_DIR`: sin ellas el secreto TOTP deja de poder leerse.
+El usuario inicial (`Id = 1`) conserva sus datos y pasa a llamarse `admin` si todavía carece de contraseña. El primer ingreso emite una cookie de configuración limitada. La sesión normal se crea al guardar la contraseña. Las cuentas ya configuradas conservan su nombre y su contraseña. Las tablas de acceso se consultan antes de identificar a la persona. Las claves de Data Protection viven en `keys/` dentro de `HABIT_DATA_DIR` y se usan para leer el secreto TOTP y validar la cookie de configuración.
 
 La planta no tiene tabla propia: sale de recorrer `DayRecords` en orden (`PlantEngine.Fold`), y cada vida y su marca de resiliencia se derivan de ese historial. Los días se cierran al consultar la planta y quedan guardados, así archivar un libro después no borra una falta.
 
@@ -97,7 +97,7 @@ erDiagram
 
     AppSettings {
         INTEGER Id PK "NOT NULL"
-        INTEGER AuthEnabled "NOT NULL"
+        INTEGER AuthEnabled "Campo legado"
         TEXT VapidPublicKey "se crea al primer uso"
         TEXT VapidPrivateKey "cifrada con Data Protection"
     }

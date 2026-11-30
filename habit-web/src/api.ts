@@ -22,7 +22,8 @@ export interface Me { id: number; username: string; isAdmin: boolean; timeZone: 
 export interface SessionDetail { id: number; bookId: number; bookTitle: string; readOn: string; recall: string | null; dueOn: string | null; stage: number }
 
 export interface AuthState {
-  enabled: boolean; signedIn: boolean; username: string | null; isAdmin: boolean; totpEnabled: boolean; https: boolean; local: boolean;
+  signedIn: boolean; username: string | null; isAdmin: boolean; totpEnabled: boolean; https: boolean;
+  setupRequired: boolean; localSetup: boolean;
 }
 
 export class ApiError extends Error {

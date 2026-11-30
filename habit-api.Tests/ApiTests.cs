@@ -10,9 +10,28 @@ using Microsoft.EntityFrameworkCore;
 
 public class ApiFactory : WebApplicationFactory<Program>
 {
+    public const string AdminPassword = "una clave larga";
     public string DataDir { get; } = Directory.CreateTempSubdirectory("habit-test-").FullName;
+    private Task<HttpClient>? authenticatedClient;
 
     public ApiFactory() => Environment.SetEnvironmentVariable("HABIT_DATA_DIR", DataDir);
+
+    public Task<HttpClient> CreateAuthenticatedClientAsync() => authenticatedClient ??= ConfigureAdminAsync();
+
+    private async Task<HttpClient> ConfigureAdminAsync()
+    {
+        var client = CreateClient();
+        async Task<HttpStatusCode> Post(string path, object body)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body) };
+            request.Headers.Add("X-Habit-Request", "1");
+            using var response = await client.SendAsync(request);
+            return response.StatusCode;
+        }
+        Assert.Equal(HttpStatusCode.OK, await Post("/api/auth/login", new { username = "admin", password = "" }));
+        Assert.Equal(HttpStatusCode.NoContent, await Post("/api/auth/bootstrap", new { password = AdminPassword }));
+        return client;
+    }
 
     protected override void Dispose(bool disposing)
     {
@@ -39,18 +58,19 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task StartsWithTheImplicitLocalUserAndCreatesTheDatabase()
+    public async Task RequiresLoginAndPreservesTheInitialAdminId()
     {
-        var me = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync("/api/me")).StatusCode);
+        var me = await (await factory.CreateAuthenticatedClientAsync()).GetFromJsonAsync<JsonElement>("/api/me");
         Assert.Equal(1, me.GetProperty("id").GetInt32());
-        Assert.Equal("local", me.GetProperty("username").GetString());
+        Assert.Equal("admin", me.GetProperty("username").GetString());
         Assert.True(File.Exists(Path.Combine(factory.DataDir, "habit.db")));
     }
 
     [Fact]
     public async Task ChangesTheTimeZoneOnlyForBrowserRequestsWithAKnownZone()
     {
-        var client = factory.CreateClient();
+        var client = await factory.CreateAuthenticatedClientAsync();
         Assert.Equal(HttpStatusCode.Forbidden, (await client.SendAsync(Put("America/Argentina/Buenos_Aires", browser: false))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(Put("Marte/Olympus"))).StatusCode);
         Assert.Equal("UTC", (await client.GetFromJsonAsync<JsonElement>("/api/me")).GetProperty("timeZone").GetString());

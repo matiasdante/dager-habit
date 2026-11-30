@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
-/// <summary>Usuario de la petición en curso. Con el login apagado siempre es el usuario local.</summary>
+/// <summary>Usuario autenticado de la petición en curso. Cero indica una petición anónima.</summary>
 internal sealed class CurrentUser
 {
     public int Id { get; set; }
@@ -14,7 +14,7 @@ internal sealed class User
     public bool IsAdmin { get; set; }
     /// <summary>Id IANA, por ejemplo America/Argentina/Buenos_Aires.</summary>
     public string TimeZone { get; set; } = "UTC";
-    /// <summary>Solo tiene valor cuando el acceso con contraseña está activado. PBKDF2 con sal propia.</summary>
+    /// <summary>PBKDF2 con sal propia. Null para la cuenta inicial pendiente de configuración.</summary>
     public string? PasswordHash { get; set; }
     /// <summary>Secreto TOTP cifrado con Data Protection: si se pierde la carpeta de claves, deja de poder leerse.</summary>
     public string? TotpSecret { get; set; }
@@ -41,7 +41,7 @@ internal sealed class PushDevice
 internal sealed class AppSettings
 {
     public int Id { get; set; }
-    public bool AuthEnabled { get; set; }
+    public bool AuthEnabled { get; set; } // Campo legado para compatibilidad con las migraciones existentes.
     public string? VapidPublicKey { get; set; }
     /// <summary>Cifrada con Data Protection.</summary>
     public string? VapidPrivateKey { get; set; }

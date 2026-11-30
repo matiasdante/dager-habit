@@ -24,7 +24,9 @@ docker compose up --build --wait
 
 Abrí [http://localhost:8080](http://localhost:8080). Si el puerto está ocupado, definí `HABIT_PORT` en un archivo `.env` en la raíz. Para apagarla, ejecutá `docker compose down`; tus datos quedan en el volumen `data`.
 
-No necesita claves ni cuentas. Es una app para vos y tu servidor: una sola base SQLite, sin servicios de terceros más que la búsqueda de libros.
+En una instalación nueva, entrá desde esa dirección con el usuario `admin` y dejá la contraseña vacía. Elegí una contraseña de al menos 10 caracteres para abrir la app. Si actualizás una instalación que ya tenía una contraseña, usá tus credenciales actuales.
+
+Las cuentas son locales y los datos se guardan en SQLite en tu servidor.
 
 ## Cómo funciona
 
@@ -38,7 +40,7 @@ La web es una PWA en Angular 22 que podés instalar desde el navegador. La API e
 
 ## Acceso y avisos
 
-**Contraseña y segundo factor.** Al inicio la app está abierta: cualquiera que llegue a su dirección ve tus datos, y **Ajustes** te lo avisa si entrás desde otra dirección. Para cerrarla, activá el acceso en **Ajustes**: elegís usuario y contraseña (10 caracteres o más) y conservás tus datos. Podés sumar un segundo factor con Bitwarden, Google Authenticator u otra app de códigos: ingresás la clave que te muestra la app y guardás los diez códigos de recuperación. La administración puede crear más personas, cada una con sus propios datos.
+**Cuentas y segundo factor.** La app siempre requiere iniciar sesión. En **Ajustes > Acceso > Personas**, la administración puede crear cuentas con sus propios datos. Para confirmar el alta se pide la contraseña de la cuenta administradora. También podés activar un segundo factor con Bitwarden, Google Authenticator u otra app de códigos. Guardá los diez códigos de recuperación que muestra la app.
 
 Si perdés el acceso, restablecelo desde el servidor, sin correo:
 
@@ -50,7 +52,7 @@ Genera una contraseña nueva, quita el segundo factor y cierra las sesiones.
 
 **Recordatorios.** Un aviso por día a la hora que elijas, solo si hay algo para hacer y todavía no cumpliste el día: "Tenés 2 repasos" o "¿10 minutos de lectura?". Se activan en **Ajustes**.
 
-**HTTPS.** Los avisos y el ingreso fuera de tu equipo necesitan HTTPS. Publicá la app detrás de un servidor web o proxy inverso con un certificado que tu navegador acepte, o entrá por una VPN que te lo ofrezca. Un certificado autofirmado no alcanza en la mayoría de los celulares para recibir avisos. Si el proxy termina el HTTPS, tiene que enviar `X-Forwarded-Proto`. Sin HTTPS, la contraseña viaja sin cifrar y la app te lo avisa.
+**HTTPS.** Configurá la contraseña inicial desde `localhost` antes de entrar por un proxy. Mantené el puerto del contenedor publicado en loopback. Si usás un proxy inverso, conservá el host público y enviá `X-Forwarded-Proto`. Usá un certificado que tu navegador acepte para proteger el ingreso y recibir avisos fuera de tu equipo.
 
 ## Configuración
 

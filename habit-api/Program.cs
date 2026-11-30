@@ -19,7 +19,6 @@ Directory.CreateDirectory(dataPath);
 builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<UserClock>();
-builder.Services.AddSingleton<AuthState>();
 builder.Services.AddScoped<VapidStore>();
 builder.Services.AddSingleton<IPushSender, WebPushSender>();
 builder.Services.AddHostedService<ReminderWorker>();
@@ -97,7 +96,7 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     var startup = scope.ServiceProvider.GetRequiredService<HabitDb>();
     await startup.Database.MigrateAsync();
-    app.Services.GetRequiredService<AuthState>().Enabled = await startup.Settings.AnyAsync(item => item.AuthEnabled);
+    await AuthEndpoints.NameInitialAdminAsync(startup);
 }
 app.UseForwardedHeaders();
 app.Use(async (context, next) =>
@@ -110,31 +109,27 @@ app.Use(async (context, next) =>
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.Use(async (context, next) =>
 {
-    var current = context.RequestServices.GetRequiredService<CurrentUser>();
-    if (!app.Services.GetRequiredService<AuthState>().Enabled)
-    {
-        // Con el acceso apagado toda petición es del usuario local.
-        current.Id = HabitDb.LocalUserId;
-    }
-    else if (await AuthEndpoints.UserFromCookieAsync(context, context.RequestServices.GetRequiredService<HabitDb>(),
-        context.RequestServices.GetRequiredService<TimeProvider>()) is { } userId)
-    {
-        current.Id = userId;
-    }
-    else if (context.Request.Path.StartsWithSegments("/api") && !context.Request.Path.StartsWithSegments("/api/auth/login") &&
-        context.Request.Path != "/api/auth")
-    {
-        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-        return;
-    }
-    await next(context);
-});
-app.Use(async (context, next) =>
-{
     context.Response.Headers.XContentTypeOptions = "nosniff";
     context.Response.Headers["Referrer-Policy"] = "same-origin";
     if (context.Request.Path.StartsWithSegments("/api"))
         context.Response.Headers.CacheControl = "no-store";
+    await next(context);
+});
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api"))
+    {
+        if (await AuthEndpoints.UserFromCookieAsync(context, context.RequestServices.GetRequiredService<HabitDb>(),
+            context.RequestServices.GetRequiredService<TimeProvider>()) is { } userId)
+        {
+            context.RequestServices.GetRequiredService<CurrentUser>().Id = userId;
+        }
+        else if (!AppAccess.IsPublic(context.Request))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+    }
     await next(context);
 });
 if (!string.IsNullOrWhiteSpace(webRoot))
@@ -189,4 +184,17 @@ static class AppAccess
 {
     /// <summary>Los pedidos que cambian datos tienen que venir de la propia web: la cabecera descarta formularios de otros sitios.</summary>
     public static bool IsBrowserRequest(HttpContext context) => context.Request.Headers["X-Habit-Request"] == "1";
+
+    public static bool IsPublic(HttpRequest request) =>
+        HttpMethods.IsGet(request.Method) && request.Path == "/api/auth" ||
+        HttpMethods.IsPost(request.Method) && (request.Path == "/api/auth/login" || request.Path == "/api/auth/bootstrap");
+
+    // Compose publica en el loopback del host. Los proxies deben conservar el host público o señalar el reenvío.
+    public static bool IsDirectSetup(HttpRequest request) =>
+        request.Host.Host is "localhost" or "127.0.0.1" or "[::1]" or "::1" &&
+        !request.Headers.Keys.Any(name => name.StartsWith("X-Forwarded-", StringComparison.OrdinalIgnoreCase) ||
+            name.StartsWith("X-Original-", StringComparison.OrdinalIgnoreCase) ||
+            name.Equals("Forwarded", StringComparison.OrdinalIgnoreCase) ||
+            name.Equals("CF-Connecting-IP", StringComparison.OrdinalIgnoreCase) ||
+            name.Equals("X-Real-IP", StringComparison.OrdinalIgnoreCase));
 }

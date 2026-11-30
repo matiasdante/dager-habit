@@ -7,16 +7,15 @@ import { Settings } from './settings';
 import { Store, TAB_LINKS, Tab } from './store';
 import { Today } from './today';
 
-const INTRO_TIMEOUT_MS = 2000;
-
 @Component({
   selector: 'app-root',
   imports: [Library, Login, Read, Review, Settings, Today],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:popstate)': 'store.restoreTab()', '(window:keydown.escape)': 'finishIntro()', '(focusin)': 'finishIntro()' },
   template: `
-    @if (introPlaying()) {
-      <div class="launch-intro" aria-hidden="true" (animationend)="onIntroAnimation($event)" (animationcancel)="onIntroAnimation($event)">
+    @if (intro(); as mode) {
+      <div class="launch-intro" [class.launch-login]="mode === 'login'" aria-hidden="true"
+        (animationend)="onIntroAnimation($event)" (animationcancel)="onIntroAnimation($event)">
         <p class="launch-wordmark" translate="no">
           @for (line of introLines; track line.offset) {
             <span class="launch-line">@for (letter of line.letters; track $index) {
@@ -62,7 +61,7 @@ const INTRO_TIMEOUT_MS = 2000;
       } @else if (!store.loaded()) {
         <div class="ficha"><p class="hint" role="status">Abriendo tu ficha...</p></div>
       } @else if (signedOut()) {
-        <app-login class="screen" />
+        <app-login class="screen" (authenticated)="enterApp()" />
       } @else if (store.flow(); as flow) {
         @if (flow.kind === 'read') { <app-read class="screen" /> } @else { <app-review class="screen" /> }
       } @else {
@@ -77,12 +76,12 @@ const INTRO_TIMEOUT_MS = 2000;
 })
 export class App implements OnInit {
   protected readonly store = inject(Store);
-  protected readonly introPlaying = signal(window.matchMedia('(prefers-reduced-motion: no-preference)').matches);
+  protected readonly intro = signal<'startup' | 'login' | null>(null);
   protected readonly introLines = [
     { letters: [...'THE DAGER'], offset: 0 },
     { letters: [...'HABIT'], offset: 'THE DAGER'.length },
   ];
-  protected readonly signedOut = computed(() => !!this.store.auth()?.enabled && !this.store.auth()?.signedIn);
+  protected readonly signedOut = computed(() => !this.store.auth()?.signedIn);
   protected readonly links = TAB_LINKS;
   protected readonly tabs: { id: Tab; label: string }[] = [
     { id: 'today', label: 'Hoy' }, { id: 'library', label: 'Biblioteca' }, { id: 'settings', label: 'Ajustes' },
@@ -100,14 +99,13 @@ export class App implements OnInit {
   private introTimeout?: number;
 
   constructor() {
-    if (this.introPlaying()) {
-      this.introTimeout = window.setTimeout(() => this.finishIntro(), INTRO_TIMEOUT_MS);
-      inject(DestroyRef).onDestroy(() => window.clearTimeout(this.introTimeout));
-    }
+    this.playIntro('startup');
+    inject(DestroyRef).onDestroy(() => window.clearTimeout(this.introTimeout));
     afterRenderEffect(() => {
       const screen = this.screen();
       document.title = screen ? `${screen} | The Dager Habit` : 'The Dager Habit';
-      if (this.previousScreen && screen && this.previousScreen !== screen) this.focusContent();
+      if (this.intro() || !screen) return;
+      if (this.previousScreen && this.previousScreen !== screen) this.focusContent();
       this.previousScreen = screen;
     });
   }
@@ -123,16 +121,29 @@ export class App implements OnInit {
     this.focusContent();
   }
 
-  protected retry() { return this.store.auth() ? this.store.refresh() : this.store.start(); }
+  protected retry() { return this.store.auth()?.signedIn ? this.store.refresh() : this.store.start(); }
+
+  protected enterApp() {
+    this.playIntro('login');
+    this.store.go('today');
+    return this.store.start();
+  }
+
+  private playIntro(mode: 'startup' | 'login') {
+    if (!window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+    window.clearTimeout(this.introTimeout);
+    this.intro.set(mode);
+    this.introTimeout = window.setTimeout(() => this.finishIntro(), mode === 'login' ? 750 : 2000);
+  }
 
   protected onIntroAnimation(event: AnimationEvent) {
-    if (event.target === event.currentTarget) this.finishIntro();
+    if (event.target === event.currentTarget && event.animationName === 'launch-reveal') this.finishIntro();
   }
 
   protected finishIntro() {
-    if (!this.introPlaying()) return;
+    if (!this.intro()) return;
     window.clearTimeout(this.introTimeout);
-    this.introPlaying.set(false);
+    this.intro.set(null);
   }
 
   private focusContent() {

@@ -92,7 +92,7 @@ public sealed class PlantApiTests(SessionApiFactory factory) : IClassFixture<Ses
     {
         var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };
         request.Headers.Add("X-Habit-Request", "1");
-        return await factory.CreateClient().SendAsync(request);
+        return await (await factory.CreateAuthenticatedClientAsync()).SendAsync(request);
     }
 
     private async Task<JsonElement> Json(HttpResponseMessage response) => await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -148,7 +148,7 @@ public sealed class NeutralDayTests(SessionApiFactory factory) : IClassFixture<S
         {
             var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };
             request.Headers.Add("X-Habit-Request", "1");
-            var response = await factory.CreateClient().SendAsync(request);
+            var response = await (await factory.CreateAuthenticatedClientAsync()).SendAsync(request);
             return response.Content.Headers.ContentLength == 0 ? default : await response.Content.ReadFromJsonAsync<JsonElement>();
         }
 
