@@ -121,8 +121,8 @@ internal static partial class AuthEndpoints
     [GeneratedRegex("^[a-z0-9._-]{3,32}$")] private static partial Regex UsernamePattern();
 
     private static string Sha256(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
-    private static IResult Invalid(string field, string message) =>
-        Results.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });
+    private static IResult Invalid(string field, string message, int statusCode = 400) =>
+        Results.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] }, statusCode: statusCode);
 
     private static IQueryable<User> PendingOwner(HabitDb db) =>
         db.Users.Where(user => user.Id == HabitDb.LocalUserId && user.IsAdmin && user.PasswordHash == null);
@@ -329,12 +329,13 @@ internal static partial class AuthEndpoints
             var username = request.Username?.Trim().ToLowerInvariant();
             if (username is null || !UsernamePattern().IsMatch(username)) return Invalid("username", "El usuario tiene entre 3 y 32 letras, números, punto, guion o guion bajo.");
             if (Passwords.Problem(request.Password) is { } problem) return Invalid("password", problem);
-            if (await db.Users.AnyAsync(item => item.Username == username, cancellation)) return Results.Conflict();
+            if (await db.Users.AnyAsync(item => item.Username == username, cancellation))
+                return Invalid("username", "Ese usuario ya existe. Elegí otro.", 409);
             db.Users.Add(new User { Username = username, PasswordHash = Passwords.Hash(request.Password!) });
             try { await db.SaveChangesAsync(cancellation); }
             catch (DbUpdateException error) when (error.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 })
             {
-                return Results.Conflict();
+                return Invalid("username", "Ese usuario ya existe. Elegí otro.", 409);
             }
             return Results.NoContent();
         }).RequireRateLimiting("login");

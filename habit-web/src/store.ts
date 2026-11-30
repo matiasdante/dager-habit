@@ -1,14 +1,21 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { ApiError, AuthState, Book, Me, Pause, PlantInfo, Reviews, call } from './api';
+import { ReadingDraft, loadReadingDraft, saveReadingDraft } from './reading-draft';
 
 export type Tab = 'today' | 'library' | 'settings';
 export type Flow = { kind: 'read'; bookId?: number } | { kind: 'review'; sessionId?: number } | null;
 
 export const TAB_LINKS: Record<Tab, string> = { today: '#hoy', library: '#biblioteca', settings: '#ajustes' };
+export const SETTINGS_SECTIONS = ['habito', 'avisos', 'cuenta', 'datos'] as const;
+export type SettingsSection = typeof SETTINGS_SECTIONS[number];
+
+function currentSettingsSection(): SettingsSection | null {
+  return SETTINGS_SECTIONS.find(section => location.hash === `${TAB_LINKS.settings}/${section}`) ?? null;
+}
 
 function currentTab(): Tab {
   if (location.hash === TAB_LINKS.library) return 'library';
-  if (location.hash === TAB_LINKS.settings) return 'settings';
+  if (location.hash === TAB_LINKS.settings || currentSettingsSection()) return 'settings';
   return 'today';
 }
 
@@ -26,8 +33,11 @@ export const shortDay = (day: string) => dayFormat.format(new Date(day + 'T00:00
 @Injectable({ providedIn: 'root' })
 export class Store {
   readonly tab = signal<Tab>(currentTab());
+  readonly settingsSection = signal<SettingsSection | null>(currentSettingsSection());
   readonly flow = signal<Flow>(null);
   readonly me = signal<Me | null>(null);
+  private readonly readingDraft = signal<ReadingDraft | null>(null);
+  readonly draft = this.readingDraft.asReadonly();
   readonly books = signal<Book[]>([]);
   readonly plant = signal<PlantInfo | null>(null);
   readonly reviews = signal<Reviews | null>(null);
@@ -58,6 +68,7 @@ export class Store {
   private clearData() {
     this.flow.set(null);
     this.me.set(null);
+    this.readingDraft.set(null);
     this.books.set([]);
     this.plant.set(null);
     this.reviews.set(null);
@@ -70,6 +81,7 @@ export class Store {
         call<Me>('GET', '/api/me'), call<Book[]>('GET', '/api/books'), call<PlantInfo>('GET', '/api/plant'),
         call<Reviews>('GET', '/api/reviews'), call<Pause[]>('GET', '/api/pauses'),
       ]);
+      if (this.me()?.id !== me.id) this.readingDraft.set(loadReadingDraft(me.id));
       this.me.set(me); this.books.set(books); this.plant.set(plant); this.reviews.set(reviews); this.pauses.set(pauses);
       this.failed.set('');
     } catch (error) {
@@ -95,14 +107,26 @@ export class Store {
   }
 
   go(tab: Tab) {
-    if (currentTab() !== tab) history.pushState(null, '', TAB_LINKS[tab]);
-    this.flow.set(null);
-    this.tab.set(tab);
+    if (currentTab() !== tab || (tab === 'settings' && currentSettingsSection())) history.pushState(null, '', TAB_LINKS[tab]);
+    this.restoreTab();
+  }
+
+  goSettings(section: SettingsSection | null) {
+    const hash = section ? `${TAB_LINKS.settings}/${section}` : TAB_LINKS.settings;
+    if (location.hash !== hash) history.pushState(null, '', hash);
+    this.restoreTab();
   }
 
   restoreTab() {
     this.flow.set(null);
     this.tab.set(currentTab());
+    this.settingsSection.set(currentSettingsSection());
+  }
+
+  updateDraft(owner: number | undefined, draft: ReadingDraft | null) {
+    if (!owner || this.me()?.id !== owner) return false;
+    this.readingDraft.set(draft);
+    return saveReadingDraft(owner, draft);
   }
   open(flow: Flow) { this.flow.set(flow); }
 
