@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 internal sealed record PlantLife(DateOnly PlantedOn, DateOnly? DiedOn, int FulfilledDays);
 
 /// <summary>Estado de la planta. Stage: none, seed, sprout, young, adult, flowering o dead. Wilt va de 0 (sana) a 4.</summary>
-internal sealed record PlantState(string Stage, int Wilt, int GrowthDays, int RecoveryDays, IReadOnlyList<PlantLife> Lives)
+internal sealed record PlantState(string Stage, int Wilt, int GrowthDays, int RecoveryDays, int Fertilizer, IReadOnlyList<PlantLife> Lives)
 {
     public int Resilience => Lives.Count(life => life.DiedOn is not null);
 }
@@ -13,59 +13,78 @@ internal static class PlantEngine
 {
     public const int DeathAt = 5;
     public const int RecoveryNeeded = 3;
+    public const int FertilizerLimit = 3;
     private static readonly (int Days, string Stage)[] Growth = [(30, "flowering"), (14, "adult"), (7, "young"), (3, "sprout"), (1, "seed")];
 
-    public static PlantState Fold(IEnumerable<(DateOnly Day, DayStatus Status)> days)
+    public static PlantState Fold(IEnumerable<DayRecord> days)
     {
         var lives = new List<(DateOnly PlantedOn, DateOnly? DiedOn, int Fulfilled)>();
-        int wilt = 0, recovery = 0;
+        int wilt = 0, recovery = 0, fertilizer = 0;
         var alive = false;
-        foreach (var (day, status) in days.OrderBy(item => item.Day))
+        var plantedWithBonus = false;
+        foreach (var entry in days.OrderBy(item => item.Day))
         {
-            if (status == DayStatus.Neutral) continue;
-            if (status == DayStatus.Fulfilled)
+            if (entry.Status == DayStatus.Neutral) continue;
+            if (entry.Status == DayStatus.Fulfilled)
             {
+                var credits = entry.Reward == ReadingReward.None ? 1 : 2;
+                if (entry.Reward == ReadingReward.Fertilizer) fertilizer = Math.Min(FertilizerLimit, fertilizer + 1);
                 if (!alive)
                 {
                     // El primer día cumplido, o el primero después de morir, planta una semilla nueva.
-                    lives.Add((day, null, 1));
+                    lives.Add((entry.Day, null, credits));
+                    plantedWithBonus = credits == 2;
                     (alive, wilt, recovery) = (true, 0, 0);
                     continue;
                 }
                 var current = lives[^1];
-                lives[^1] = current with { Fulfilled = current.Fulfilled + 1 };
+                lives[^1] = current with { Fulfilled = current.Fulfilled + credits };
                 if (wilt > 0 && ++recovery == RecoveryNeeded) (wilt, recovery) = (0, 0);
             }
+            else if (alive && fertilizer > 0) fertilizer--;
             else if (alive)
             {
                 recovery = 0;
                 if (++wilt >= DeathAt)
                 {
-                    lives[^1] = lives[^1] with { DiedOn = day };
+                    lives[^1] = lives[^1] with { DiedOn = entry.Day };
                     (alive, wilt) = (false, 0);
                 }
             }
         }
         var history = lives.Select(life => new PlantLife(life.PlantedOn, life.DiedOn, life.Fulfilled)).ToList();
-        if (history.Count == 0) return new PlantState("none", 0, 0, 0, history);
-        if (!alive) return new PlantState("dead", 0, history[^1].FulfilledDays, 0, history);
+        if (history.Count == 0) return new PlantState("none", 0, 0, 0, fertilizer, history);
+        if (!alive) return new PlantState("dead", 0, history[^1].FulfilledDays, 0, fertilizer, history);
         var growth = history[^1].FulfilledDays;
-        return new PlantState(Growth.First(step => growth >= step.Days).Stage, wilt, growth, recovery, history);
+        var stage = growth == 2 && plantedWithBonus ? "sprout" : Growth.First(step => growth >= step.Days).Stage;
+        return new PlantState(stage, wilt, growth, recovery, fertilizer, history);
     }
 }
 
 /// <summary>Cierra los días que ya pasaron y los guarda; la planta sale de ese historial.</summary>
+internal sealed record PlantOverview(PlantState State, bool TodayDone, bool Paused, bool BonusToday, int Fertilizer,
+    bool FertilizerEarned, PlantState? AfterToday);
+
 internal sealed class PlantService(HabitDb db, CurrentUser current, UserClock clock)
 {
-    public async Task<(PlantState State, bool TodayDone, bool Paused)> GetAsync(CancellationToken cancellation)
+    public async Task<PlantOverview> GetAsync(int? wateredBy, CancellationToken cancellation)
     {
         var today = (await clock.NowAsync(cancellation)).Day;
         await CloseDaysAsync(today, cancellation);
         var records = await db.Days.OrderBy(item => item.Day).ToListAsync(cancellation);
-        var state = PlantEngine.Fold(records.Select(item => (item.Day, item.Status)));
-        var done = await db.Activity.AnyAsync(item => item.LocalDay == today && item.Kind != ActivityKind.SessionStarted, cancellation);
+        var state = PlantEngine.Fold(records);
+        var activity = await db.Activity.Where(item => item.LocalDay == today && item.Kind != ActivityKind.SessionStarted)
+            .OrderBy(item => item.Id).Select(item => new { item.Id, item.Reward }).ToListAsync(cancellation);
         var paused = await db.Pauses.AnyAsync(pause => pause.From <= today && pause.To >= today, cancellation);
-        return (state, done, paused);
+        var canGrow = records.Count == 0 || records[^1].Day < today;
+        var reward = activity.Count == 0 ? ReadingReward.None : activity.Max(item => item.Reward);
+        var bonusBy = activity.FirstOrDefault(item => item.Reward != ReadingReward.None)?.Id;
+        var fertilizerBy = activity.FirstOrDefault(item => item.Reward == ReadingReward.Fertilizer)?.Id;
+        var addFertilizer = canGrow && fertilizerBy is not null && state.Fertilizer < PlantEngine.FertilizerLimit;
+        var water = canGrow && wateredBy is not null && (activity.FirstOrDefault()?.Id == wateredBy || bonusBy == wateredBy);
+        var afterToday = water ? PlantEngine.Fold(records.Append(new DayRecord { Day = today, Status = DayStatus.Fulfilled, Reward = reward })) : null;
+        return new(state, activity.Count > 0, paused, bonusBy is not null, state.Fertilizer + (addFertilizer ? 1 : 0),
+            addFertilizer && fertilizerBy == wateredBy, afterToday);
     }
 
     /// <summary>Un día cuenta si hubo un repaso o un volcado. Es neutro dentro de una pausa o si no había nada que hacer.</summary>
@@ -75,8 +94,9 @@ internal sealed class PlantService(HabitDb db, CurrentUser current, UserClock cl
         var first = last?.AddDays(1) ?? await db.Activity.OrderBy(item => item.LocalDay).Select(item => (DateOnly?)item.LocalDay).FirstOrDefaultAsync(cancellation);
         if (first is null || first >= today) return;
 
-        var active = (await db.Activity.Where(item => item.LocalDay >= first && item.LocalDay < today && item.Kind != ActivityKind.SessionStarted)
-            .Select(item => item.LocalDay).Distinct().ToListAsync(cancellation)).ToHashSet();
+        var active = await db.Activity.Where(item => item.LocalDay >= first && item.LocalDay < today && item.Kind != ActivityKind.SessionStarted)
+            .GroupBy(item => item.LocalDay).Select(day => new { Day = day.Key, Reward = day.Max(item => (int)item.Reward) })
+            .ToDictionaryAsync(item => item.Day, item => (ReadingReward)item.Reward, cancellation);
         var pauses = await db.Pauses.ToListAsync(cancellation);
         var zone = await clock.ZoneAsync(cancellation);
         var books = (await db.Books.Where(book => !book.Archived && (book.TotalPages == null || book.Page == null || book.Page < book.TotalPages))
@@ -89,11 +109,11 @@ internal sealed class PlantService(HabitDb db, CurrentUser current, UserClock cl
 
         for (var day = first.Value; day < today; day = day.AddDays(1))
         {
-            var status = active.Contains(day) ? DayStatus.Fulfilled
+            var status = active.TryGetValue(day, out var reward) ? DayStatus.Fulfilled
                 : pauses.Any(pause => pause.From <= day && pause.To >= day) ? DayStatus.Neutral
                 : !books.Any(created => created <= day) && !HasPending(sessions.Select(s => (s.Id, s.ClosedOn)), attempts, day) ? DayStatus.Neutral
                 : DayStatus.Missed;
-            db.Days.Add(new DayRecord { UserId = current.Id, Day = day, Status = status });
+            db.Days.Add(new DayRecord { UserId = current.Id, Day = day, Status = status, Reward = reward });
         }
         try { await db.SaveChangesAsync(cancellation); }
         catch (DbUpdateException)
@@ -124,12 +144,14 @@ internal static class PlantEndpoints
 {
     public static void Map(WebApplication app)
     {
-        app.MapGet("/api/plant", async (PlantService plant, CancellationToken cancellation) =>
+        app.MapGet("/api/plant", async (int? wateredBy, PlantService plant, CancellationToken cancellation) =>
         {
-            var (state, todayDone, paused) = await plant.GetAsync(cancellation);
+            var overview = await plant.GetAsync(wateredBy, cancellation);
+            var state = overview.State;
             return Results.Ok(new
             {
-                state.Stage, state.Wilt, state.GrowthDays, state.RecoveryDays, state.Resilience, state.Lives, todayDone, paused
+                state.Stage, state.Wilt, state.GrowthDays, state.RecoveryDays, state.Resilience, state.Lives,
+                overview.TodayDone, overview.Paused, overview.BonusToday, overview.Fertilizer, overview.FertilizerEarned, overview.AfterToday
             });
         });
 

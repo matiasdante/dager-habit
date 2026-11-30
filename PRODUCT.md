@@ -38,6 +38,7 @@ Confirmado para la v1:
 - Recordatorios push desde la PWA.
 - Metadatos de libros en cascada: Open Library, Google Books (clave opcional) y Hardcover (token opcional), más escaneo de ISBN con la cámara. Si ninguna fuente responde, la persona carga título y autor y la app completa los datos en segundo plano. Las fuentes se modelan como una interfaz para que cada instancia pueda sumar otra por su cuenta; no se incluye ninguna biblioteca clandestina.
 - Gamificación con una sola planta personal, apagable desde Ajustes. Se marchita de forma progresiva durante 4 días sin actividad, con el deterioro visible cada día, y muere el quinto. Si la persona retoma el hábito, planta una semilla nueva y la app conserva un registro visible de esa recuperación como marca de resiliencia. Mientras la planta se marchita, 3 días seguidos de hábito recuperado la devuelven al estado óptimo. Un día cuenta como cumplido si la persona hace un repaso o un volcado. Los días sin repasos pendientes tienen una regla propia para no castigar sin motivo. Hay una pausa manual por viaje o enfermedad que congela la planta.
+- En lectura libre con volcado, una hora duplica el crecimiento de ese día y más de dos horas también da un abono. Cada recompensa se acredita una vez por fecha local. Se guardan hasta tres abonos y cada uno protege automáticamente una falta.
 - Sección de configuración.
 
 Se descarta: NotebookLM y la pantalla Resúmenes, la matriz de ocho proveedores de IA con su cupo global y el token manual de la API.

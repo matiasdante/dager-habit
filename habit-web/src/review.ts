@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, inject, signal, viewChild } from '@angular/core';
 import { SessionDetail, call, messageOf } from './api';
+import { ActivitySeal } from './activity-seal';
+import { SoundEffects } from './sound-effects';
 import { Store, shortDay } from './store';
 
 type Step = 'ask' | 'compare' | 'done';
 
 @Component({
   selector: 'app-review',
+  imports: [ActivitySeal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ficha" aria-labelledby="review-title">
@@ -30,7 +33,7 @@ type Step = 'ask' | 'compare' | 'done';
             </div>
           }
           @case ('done') {
-            <div class="stamp big" style="--tilt: 3deg">Sellado</div>
+            <app-activity-seal [activityId]="activityId()" [tilt]="3" />
             @if (next()) { <p>Próximo repaso: <strong class="mono">{{ next() }}</strong>.</p> }
             @else { <p>Completaste el calendario de repasos de este libro.</p> }
             <button type="button" class="primary" (click)="store.close()">Volver a Hoy</button>
@@ -52,6 +55,8 @@ export class Review {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly next = signal('');
+  protected readonly activityId = signal<number | null>(null);
+  private readonly sounds = inject(SoundEffects);
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
 
   constructor() {
@@ -69,11 +74,13 @@ export class Review {
   protected async answer(remembered: boolean) {
     const item = this.session();
     if (!item) return;
+    this.sounds.prepare(true);
     this.busy.set(true);
     this.error.set('');
     try {
-      const result = await call<{ dueOn: string | null }>('POST', `/api/sessions/${item.id}/review`, { remembered });
+      const result = await call<{ dueOn: string | null; activityId?: number }>('POST', `/api/sessions/${item.id}/review`, { remembered });
       this.next.set(result.dueOn ? shortDay(result.dueOn) : '');
+      this.activityId.set(result.activityId ?? null);
       this.step.set('done');
     } catch (error) {
       this.error.set(messageOf(error));

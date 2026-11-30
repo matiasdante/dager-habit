@@ -9,10 +9,15 @@ export interface BookHit {
   publicationYear: number | null; summary: string | null; coverUrl: string | null;
 }
 
-export interface PlantInfo {
+export interface PlantState {
   stage: 'none' | 'seed' | 'sprout' | 'young' | 'adult' | 'flowering' | 'dead';
-  wilt: number; growthDays: number; recoveryDays: number; resilience: number; todayDone: boolean; paused: boolean;
+  wilt: number; growthDays: number; recoveryDays: number; resilience: number;
   lives: { plantedOn: string; diedOn: string | null; fulfilledDays: number }[];
+}
+
+export interface PlantInfo extends PlantState {
+  todayDone: boolean; paused: boolean; bonusToday: boolean; fertilizer: number; fertilizerEarned: boolean;
+  afterToday?: PlantState | null;
 }
 
 export interface ReviewItem { sessionId: number; bookId: number; bookTitle: string; readOn: string; dueOn: string; stage: number }

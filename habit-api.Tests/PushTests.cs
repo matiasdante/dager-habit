@@ -104,7 +104,7 @@ public sealed class PushTests : IAsyncLifetime
         At("2026-11-20T23:30:00Z"); // 20:30
         await Worker.RunOnceAsync(CancellationToken.None);
         await Worker.RunOnceAsync(CancellationToken.None);
-        Assert.Equal("¿10 minutos de lectura?", Assert.Single(factory.Sender.Sent).Title);
+        Assert.Equal("¿15 minutos de lectura?", Assert.Single(factory.Sender.Sent).Title);
 
         At("2026-11-21T23:30:00Z");
         await Worker.RunOnceAsync(CancellationToken.None);

@@ -42,7 +42,12 @@ const dateFormat = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'num
 
         <section class="ficha plant-card" aria-labelledby="plant-title">
           <h2 id="plant-title" class="label">Tu planta</h2>
-          <app-plant [plant]="plant" />
+          <app-plant [plant]="plant" [todayDone]="plant.todayDone" [bonusToday]="plant.bonusToday" />
+          <div class="plant-balance">
+            <p><span>Abono disponible</span><strong class="mono">{{ plant.fertilizer ?? 0 }} de 3</strong></p>
+            <p class="hint">{{ plant.fertilizer ? 'Protege tu planta automáticamente si faltás un día.' : 'Ganás abono con más de 2 horas de lectura libre.' }}</p>
+            @if (plant.bonusToday) { <p class="note">Hoy sumás dos días de crecimiento.</p> }
+          </div>
         </section>
 
         @if (rows().length) {
