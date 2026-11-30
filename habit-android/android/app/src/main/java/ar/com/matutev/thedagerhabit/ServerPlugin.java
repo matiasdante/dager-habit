@@ -14,7 +14,7 @@ public class ServerPlugin extends Plugin {
         activity.runOnUiThread(() -> {
             String url = activity.savedAddress();
             call.resolve(new JSObject().put("url", url));
-            if (url != null) activity.openServer(url);
+            if (url != null) activity.openServer(url, () -> {});
         });
     }
 
@@ -29,10 +29,7 @@ public class ServerPlugin extends Plugin {
         }
 
         MainActivity activity = (MainActivity) getActivity();
-        activity.runOnUiThread(() -> {
-            activity.openServer(url);
-            call.resolve(new JSObject().put("url", url));
-        });
+        activity.runOnUiThread(() -> activity.openServer(url, () -> call.resolve(new JSObject().put("url", url))));
     }
 
     @PluginMethod

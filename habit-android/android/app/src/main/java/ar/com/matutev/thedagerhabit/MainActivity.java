@@ -106,11 +106,10 @@ public class MainActivity extends BridgeActivity {
         return getSharedPreferences("server", MODE_PRIVATE);
     }
 
-    void openServer(String url) {
-        String previous = origin;
+    void openServer(String url, Runnable ready) {
+        String previous = savedAddress();
         origin = url;
         failed = false;
-        preferences().edit().putString("origin", url).apply();
         disposeRemote();
         WebView view = new WebView(this);
         remote = view;
@@ -129,14 +128,20 @@ public class MainActivity extends BridgeActivity {
         selector.setVisibility(View.VISIBLE);
         resizeSelector(selectorHeight);
 
+        Runnable load = () -> {
+            if (remote != view) return;
+            preferences().edit().putString("origin", url).apply();
+            ready.run();
+            view.loadUrl(url);
+        };
         // Cookies are scoped by host, so a different port also starts without the old session.
         if (previous != null && !previous.equals(url)) {
             cookies.removeAllCookies(removed -> {
                 cookies.flush();
-                if (remote == view) view.loadUrl(url);
+                load.run();
             });
         } else {
-            view.loadUrl(url);
+            load.run();
         }
     }
 
@@ -182,7 +187,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    protected void onDestroy() {
+    public void onDestroy() {
         disposeRemote();
         super.onDestroy();
     }
