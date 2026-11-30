@@ -342,7 +342,7 @@ internal static partial class AuthEndpoints
     }
 
     /// <summary>Operaciones delicadas: piden la contraseña y, si hay segundo factor, también el código.</summary>
-    private static async Task<IResult?> Confirm(HabitDb db, User user, Confirmation request, TimeProvider time, IDataProtectionProvider protection,
+    internal static async Task<IResult?> Confirm(HabitDb db, User user, Confirmation request, TimeProvider time, IDataProtectionProvider protection,
         CancellationToken cancellation)
     {
         if (!Passwords.Verify(request.Password ?? "", user.PasswordHash)) return Invalid("password", "La contraseña no coincide.");

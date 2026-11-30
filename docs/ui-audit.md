@@ -47,6 +47,12 @@ En Ajustes se agruparon Hábito, Avisos y sonido, Cuenta y acceso, y Datos y res
 
 [HTML](https://developer.chrome.com/docs/modern-web-guidance/guides/html/html) · [Diseño adaptable](https://developer.chrome.com/docs/modern-web-guidance/guides/css/responsive-design) · [Movimiento](https://developer.chrome.com/docs/modern-web-guidance/guides/ui-behaviors/motion) · [Rendimiento](https://developer.chrome.com/docs/modern-web-guidance/guides/performance/performance)
 
+### Revisión del 30 de noviembre de 2026
+
+- En Chromium, los títulos de Hoy, Biblioteca y Ajustes tienen igual familia, tamaño y posición a 390 y 1440 px. La escala usa límites en `rem` y las fichas comparten el ancho de contenido. [Google Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance/guides/css/responsive-design)
+- Se descargó la copia SQLite desde los ajustes móviles y se verificó que el horario y la frecuencia sobrevivan a una recarga. Los formularios vinculan errores a su campo, anuncian el resultado y tienen foco visible. [Vercel Web Interface Guidelines](https://vercel.com/design/guidelines)
+- Se guardaron y desactivaron recordatorios en Chromium. Las pruebas del servidor cubren el intervalo y la cancelación tras guardar una lectura. La entrega física de push en Android queda pendiente de prueba.
+
 ## Design Taste
 
 **GATE: OPEN 18 (rounds used up)**. Sin exenciones configuradas. Se aplicaron la alineación de bordes, una paleta compartida, una imagen propia en contexto y un gesto breve de entrada. El sello es el momento de confirmación del producto.

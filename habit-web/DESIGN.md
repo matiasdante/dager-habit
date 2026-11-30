@@ -4,7 +4,7 @@
 
 Ficha de préstamo en modo **Operate**. La cabecera verde enmarca una ficha clara para la próxima acción, cartulina manila para las fechas y una lámina botánica para la planta. El wordmark, los encabezados, las fechas y los sellos usan Courier Prime. Archivo se usa en el texto de lectura y los controles.
 
-En Hoy, la fecha y la acción aparecen antes de la planta y el calendario. En pantallas anchas, la planta queda al lado de la ficha del día. En móvil, la navegación queda abajo con espacio reservado para la zona segura. Se retira durante Leer y Repaso para evitar salidas accidentales. Los enlaces admiten acceso directo a Hoy, Biblioteca y Ajustes.
+Hoy, Biblioteca y Ajustes usan el mismo ancho de contenido, encabezado sobre fondo verde y escala de Courier Prime. Las fichas usan la misma base de papel, radio y espaciado. En Hoy, la fecha y la acción aparecen antes de la planta y el calendario. En pantallas anchas, la planta queda al lado de la ficha del día. En móvil, la navegación queda abajo con espacio reservado para la zona segura. Se retira durante Leer y Repaso para evitar salidas accidentales. Los enlaces admiten acceso directo a Hoy, Biblioteca y Ajustes.
 
 En Ajustes, el índice lateral de escritorio deja a la vista las cuatro secciones. En móvil, las categorías son tarjetas de entrada y cada sección tiene un enlace de vuelta al índice. Los campos muestran su error debajo del control, con foco en el primero que hay que corregir. El selector de servidor de Android usa la misma paleta de papel, tinta y verde, con una ficha desplazable para editar la URL.
 
@@ -14,8 +14,8 @@ En Ajustes, el índice lateral de escritorio deja a la vista las cuatro seccione
 | --- | --- | --- |
 | Verde buckram oscuro | `#183D34` | Fondo y navegación |
 | Verde de acción | `#1F5F54` | Botón principal con doble filete |
-| Blanco hueso | `#FBF6E6` | Ficha de Hoy y controles |
-| Papel | `#F2E7D0` | Formularios y pantallas interiores |
+| Blanco hueso | `#FBF6E6` | Controles y texto sobre verde |
+| Papel | `#F2E7D0` | Fichas, formularios y pantallas interiores |
 | Manila | `#E8D2AB` | Calendario y rótulo de la planta |
 | Tinta | `#2A2118` | Texto principal |
 | Violeta | `#5B2D8E` | Sellos y flor |

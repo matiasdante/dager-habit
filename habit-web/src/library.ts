@@ -9,8 +9,9 @@ declare const BarcodeDetector: (new (options: { formats: string[] }) => Detector
   selector: 'app-library',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section id="biblioteca" class="ficha" aria-labelledby="library-title">
-      <h1 id="library-title" class="rule">Biblioteca</h1>
+    <section id="biblioteca" class="workspace-page" aria-labelledby="library-title">
+      <header class="page-heading"><h1 id="library-title">Biblioteca</h1></header>
+      <div class="ficha library-card">
       <form class="search" (submit)="$event.preventDefault(); search()" aria-label="Buscar libros">
         <label class="field">Título, autor o ISBN
           <input #query type="search" enterkeyhint="search" autocomplete="off" maxlength="120" [value]="text()"
@@ -86,6 +87,7 @@ declare const BarcodeDetector: (new (options: { formats: string[] }) => Detector
         }
       </ul>
       <button type="button" class="link" (click)="toggleArchived()">{{ showArchived() ? 'Ver los activos' : 'Ver archivados' }}</button>
+      </div>
     </section>
   `,
 })

@@ -84,7 +84,11 @@ erDiagram
         INTEGER FailedLogins "NOT NULL"
         TEXT LockedUntil "UTC"
         INTEGER ReminderMinute "hora del aviso en minutos desde la medianoche; vacío: sin avisos"
+        INTEGER ReminderRepeats "cantidad de repeticiones, 0 a 2"
+        INTEGER ReminderInterval "minutos entre avisos"
         TEXT LastReminderDay "día local del último aviso"
+        INTEGER LastReminderMinute "minuto local del último aviso"
+        INTEGER LastReminderCount "envíos del último día con aviso"
     }
 
     Users ||--o{ PushDevices : "recibe avisos en"
@@ -105,6 +109,8 @@ erDiagram
         INTEGER AuthEnabled "Campo legado"
         TEXT VapidPublicKey "se crea al primer uso"
         TEXT VapidPrivateKey "cifrada con Data Protection"
+        INTEGER BackupMinuteUtc "minuto UTC de la copia automática; vacío: desactivada"
+        INTEGER BackupEveryDays "frecuencia diaria (1) o semanal (7)"
     }
 
     LoginSessions {

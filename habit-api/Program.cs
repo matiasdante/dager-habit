@@ -22,6 +22,8 @@ builder.Services.AddScoped<UserClock>();
 builder.Services.AddScoped<VapidStore>();
 builder.Services.AddSingleton<IPushSender, WebPushSender>();
 builder.Services.AddHostedService<ReminderWorker>();
+builder.Services.AddSingleton<BackupArchive>();
+builder.Services.AddHostedService<BackupWorker>();
 // Las claves viven junto a la base: con ellas se descifra el secreto TOTP, y sin ellas deja de poder leerse.
 builder.Services.AddDataProtection().SetApplicationName("dager-habit")
     .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dataPath, "keys")));
@@ -157,13 +159,14 @@ PlantEndpoints.Map(app);
 AuthEndpoints.Map(app);
 PushEndpoints.Map(app);
 Importer.Map(app);
+BackupEndpoints.Map(app);
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/api/me", async (HabitDb db, CurrentUser current, CancellationToken cancellation) =>
 {
     var me = await db.Users.Where(user => user.Id == current.Id)
-        .Select(user => new { user.Id, user.Username, user.IsAdmin, user.TimeZone, user.ReminderMinute, Devices = db.Devices.Count() })
+        .Select(user => new { user.Id, user.Username, user.IsAdmin, user.TimeZone, user.ReminderMinute, user.ReminderRepeats, user.ReminderInterval, Devices = db.Devices.Count() })
         .SingleAsync(cancellation);
-    return Results.Ok(new { me.Id, me.Username, me.IsAdmin, me.TimeZone, ReminderTime = PushEndpoints.Format(me.ReminderMinute), me.Devices });
+    return Results.Ok(new { me.Id, me.Username, me.IsAdmin, me.TimeZone, ReminderTime = PushEndpoints.Format(me.ReminderMinute), me.ReminderRepeats, me.ReminderInterval, me.Devices });
 });
 app.MapPut("/api/me/time-zone", async (HttpContext context, TimeZoneChange change, HabitDb db, CurrentUser current,
     CancellationToken cancellation) =>

@@ -104,7 +104,7 @@ public sealed class PushTests : IAsyncLifetime
         At("2026-11-20T23:30:00Z"); // 20:30
         await Worker.RunOnceAsync(CancellationToken.None);
         await Worker.RunOnceAsync(CancellationToken.None);
-        Assert.Equal("¿15 minutos de lectura?", Assert.Single(factory.Sender.Sent).Title);
+        Assert.Equal("🌱 ¿Un rato para leer?", Assert.Single(factory.Sender.Sent).Title);
 
         At("2026-11-21T23:30:00Z");
         await Worker.RunOnceAsync(CancellationToken.None);
@@ -149,7 +149,35 @@ public sealed class PushTests : IAsyncLifetime
         await Send(HttpMethod.Post, $"/api/sessions/{session}/finish", new { recall = "Leí el 18" }); // repaso para el 20
         At("2026-11-20T23:30:00Z");
         await Worker.RunOnceAsync(CancellationToken.None);
-        Assert.Equal("Tenés 1 repaso", Assert.Single(factory.Sender.Sent).Title);
+        Assert.Equal("🌿 Tenés un repaso", Assert.Single(factory.Sender.Sent).Title);
+    }
+
+    [Fact]
+    public async Task RepeatsOnScheduleUntilReadingIsSavedOrRemindersAreDisabled()
+    {
+        await Setup();
+        await AddBook();
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(HttpMethod.Put, "/api/me/reminder", new { time = "20:00", repeats = 3, interval = 60 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(HttpMethod.Put, "/api/me/reminder", new { time = "20:00", repeats = 2, interval = 1 })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Put, "/api/me/reminder", new { time = "20:00", repeats = 2, interval = 60 })).StatusCode);
+        foreach (var utc in new[] { "2026-11-20T23:00:00Z", "2026-11-20T23:59:00Z", "2026-11-21T00:00:00Z" })
+        {
+            At(utc);
+            await Worker.RunOnceAsync(CancellationToken.None);
+            Assert.Equal(utc.EndsWith("00:00:00Z") ? 2 : 1, factory.Sender.Sent.Count);
+        }
+
+        var book = (await client.GetFromJsonAsync<JsonElement[]>("/api/books"))![0].GetProperty("id").GetInt32();
+        var session = (await (await Send(HttpMethod.Post, "/api/sessions", new { bookId = book })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        await Send(HttpMethod.Post, $"/api/sessions/{session}/finish", new { recall = "Leí antes del último aviso" });
+        At("2026-11-21T01:00:00Z");
+        await Worker.RunOnceAsync(CancellationToken.None);
+        Assert.Equal(2, factory.Sender.Sent.Count);
+
+        await Send(HttpMethod.Put, "/api/me/reminder", new { time = (string?)null });
+        At("2026-11-21T23:00:00Z");
+        await Worker.RunOnceAsync(CancellationToken.None);
+        Assert.Equal(2, factory.Sender.Sent.Count);
     }
 
     [Fact]
