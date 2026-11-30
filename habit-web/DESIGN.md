@@ -6,6 +6,8 @@ Ficha de préstamo en modo **Operate**. La cabecera verde enmarca una ficha clar
 
 En Hoy, la fecha y la acción aparecen antes de la planta y el calendario. En pantallas anchas, la planta queda al lado de la ficha del día. En móvil, la navegación queda abajo con espacio reservado para la zona segura. Se retira durante Leer y Repaso para evitar salidas accidentales. Los enlaces admiten acceso directo a Hoy, Biblioteca y Ajustes.
 
+En Ajustes, el índice lateral de escritorio deja a la vista las cuatro secciones. En móvil, las categorías son tarjetas de entrada y cada sección tiene un enlace de vuelta al índice. Los campos muestran su error debajo del control, con foco en el primero que hay que corregir. El selector de servidor de Android usa la misma paleta de papel, tinta y verde, con una ficha desplazable para editar la URL.
+
 ## Color y componentes
 
 | Rol | Valor | Uso |

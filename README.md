@@ -50,7 +50,7 @@ La web es una PWA en Angular 22 que podés instalar desde el navegador. La API e
 
 ## Acceso y avisos
 
-**Cuentas y segundo factor.** La app siempre requiere iniciar sesión. En **Ajustes > Acceso > Personas**, la administración puede crear cuentas con sus propios datos. Para confirmar el alta se pide la contraseña de la cuenta administradora. También podés activar un segundo factor con Bitwarden, Google Authenticator u otra app de códigos. Guardá los diez códigos de recuperación que muestra la app.
+**Cuentas y segundo factor.** La app siempre requiere iniciar sesión. En **Ajustes > Cuenta y acceso > Personas**, la administración puede crear cuentas con sus propios datos. Para confirmar el alta se pide la contraseña de la cuenta administradora. También podés activar un segundo factor con Bitwarden, Google Authenticator u otra app de códigos. Guardá los diez códigos de recuperación que muestra la app.
 
 Si perdés el acceso, restablecelo desde el servidor, sin correo:
 
@@ -84,6 +84,8 @@ Los libros se buscan en Open Library y, si configurás la clave, en Google Books
 **¿Vengo de la versión anterior?** Exportá el respaldo desde ella e importalo en **Ajustes**, sección *Respaldo de la versión anterior*. Traemos tus libros y tus sesiones cerradas, con el volcado y las preguntas del examen. Los repasos arrancan de nuevo, repartidos en la próxima semana. La IA, NotebookLM y el token de la app ya no existen.
 
 **¿Puedo usarla sin conexión?** Podés abrirla instalada, pero registrar sesiones y repasos necesita el servidor.
+
+**¿Dónde queda un volcado a medio escribir?** El texto y la página quedan en un borrador de este navegador o del APK para tu cuenta. Usá **Retomar volcado** en Hoy para volver. Al sellarlo o descartarlo se borra el borrador del dispositivo.
 
 **¿Funciona el escaneo en mi celular?** Usa el lector de códigos del navegador. Si el tuyo no lo ofrece, la app lo avisa y podés escribir el ISBN en el buscador.
 

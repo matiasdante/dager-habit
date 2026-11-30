@@ -84,6 +84,7 @@ after(async () => {
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const tab = (page, name) => page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name, exact: true });
+const settingsLink = (page, name) => page.getByRole('navigation', { name: 'Secciones de ajustes' }).getByRole('link', { name });
 const visible = locator => locator.waitFor({ state: 'visible' });
 
 async function configureAdmin() {
@@ -250,7 +251,22 @@ test('agrega un libro a mano, lee, sella el volcado y ve su calendario', async t
   await visible(page.getByRole('heading', { name: 'Volcado', exact: true }).and(page.locator(':focus')));
   assert.ok(await audio.evaluate(element => element.paused));
   await page.getByLabel(/¿Qué recordás/).fill('Una historia sobre la memoria.');
-  await button(page, 'Sellar').click();
+  await page.getByLabel(/Hasta qué página/).fill('12');
+  await page.goBack();
+  await visible(page.getByRole('heading', { name: 'Biblioteca', exact: true }));
+  await page.goForward();
+  await visible(button(page, 'Retomar volcado'));
+  await page.reload();
+  await button(page, 'Retomar volcado').click();
+  assert.equal(await page.getByLabel(/¿Qué recordás/).inputValue(), 'Una historia sobre la memoria.');
+  assert.equal(await page.getByLabel(/Hasta qué página/).inputValue(), '12');
+  let allowSave;
+  const pendingSave = new Promise(resolve => { allowSave = resolve; });
+  await page.route('**/api/sessions/*/finish', async route => { await pendingSave; await route.continue(); }, { times: 1 });
+  try {
+    await button(page, 'Sellar').click();
+    assert.equal(await page.getByLabel(/¿Qué recordás/).evaluate(field => field.readOnly), true);
+  } finally { allowSave(); }
   await visible(page.getByText('Sellado', { exact: true }));
   await visible(page.getByText(/Tu primer repaso es el/));
   const watering = page.locator('.watering-can');
@@ -266,6 +282,9 @@ test('agrega un libro a mano, lee, sella el volcado y ve su calendario', async t
   await visible(page.getByText('+2 días', { exact: false }));
   await visible(page.getByText('Pendiente', { exact: true }));
   await visible(page.getByText('Al cierre del día aparece tu primera semilla.', { exact: true }));
+  await page.reload();
+  await visible(page.getByRole('heading', { name: 'Hoy', exact: true }));
+  assert.equal(await button(page, 'Retomar volcado').count(), 0);
 });
 
 test('el repaso muestra el volcado recién después de intentar recordar y se califica con dos botones', async t => {
@@ -294,26 +313,60 @@ test('el repaso muestra el volcado recién después de intentar recordar y se ca
 test('Ajustes guarda y quita una pausa', async t => {
   const page = await open(t);
   await tab(page, 'Ajustes').click();
+  await visible(settingsLink(page, 'Hábito'));
+  assert.equal(await button(page, 'Pausar esos días').isVisible(), false);
+  await settingsLink(page, 'Hábito').press('Enter');
+  assert.equal(new URL(page.url()).hash, '#ajustes/habito');
+  await visible(page.getByRole('heading', { name: 'Hábito', exact: true }).and(page.locator(':focus')));
   await visible(button(page, 'Pausar esos días'));
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'hay scroll horizontal en Ajustes');
+  const from = page.getByLabel('Desde', { exact: true });
+  const to = page.getByLabel('Hasta', { exact: true });
+  const originalEnd = await to.inputValue();
+  await from.fill(originalEnd);
+  await to.fill(await from.getAttribute('min'));
+  await button(page, 'Pausar esos días').click();
+  await visible(page.locator('#pause-to-error'));
+  assert.equal(await to.getAttribute('aria-invalid'), 'true');
+  assert.equal(await to.getAttribute('aria-describedby'), 'pause-to-error');
+  assert.equal(await from.getAttribute('aria-invalid'), null);
+  await from.fill(await from.getAttribute('min'));
+  await to.fill(originalEnd);
   await button(page, 'Pausar esos días').click();
   await visible(page.getByText('Pausa guardada.'));
-  await visible(page.getByRole('heading', { name: 'Recordatorios' }));
   const remove = page.getByRole('button', { name: /^Quitar pausa del/ });
   await visible(remove);
   await remove.click();
   await visible(page.getByText('Pausa quitada.'));
+  await page.goBack();
+  await visible(settingsLink(page, 'Avisos y sonido'));
 });
 
 test('la preferencia de efectos queda guardada en el navegador', async t => {
   const page = await open(t);
   await tab(page, 'Ajustes').click();
+  await settingsLink(page, 'Avisos y sonido').click();
   const sound = page.getByRole('checkbox', { name: 'Efectos de sello y riego' });
   assert.equal(await sound.isChecked(), true);
   await sound.uncheck();
   await page.reload();
   await visible(sound);
   assert.equal(await sound.isChecked(), false);
+});
+
+test('Ajustes conserva el menú lateral y restaura una sección al recargar', async t => {
+  const page = await open(t, { viewport: { width: 1440, height: 900 } });
+  await tab(page, 'Ajustes').click();
+  await visible(page.getByRole('heading', { name: 'Pausa', exact: true }));
+  const account = settingsLink(page, 'Cuenta y acceso');
+  await account.click();
+  await visible(page.getByRole('heading', { name: 'Segundo factor' }));
+  assert.equal(await account.getAttribute('aria-current'), 'page');
+  await visible(settingsLink(page, 'Datos y respaldo'));
+  assert.equal(await button(page, 'Pausar esos días').count(), 0);
+  await page.reload();
+  await visible(page.getByRole('heading', { name: 'Cuenta y acceso', exact: true }));
+  assert.equal(await account.getAttribute('aria-current'), 'page');
 });
 
 test('un pedido que cambia datos sin la cabecera de la web se rechaza', async t => {
@@ -336,12 +389,14 @@ test('busca un libro en el catálogo y lo agrega con un toque', { skip: Boolean(
 test('trae un respaldo de la versión anterior y avisa cuánto importó', async t => {
   const page = await open(t);
   await tab(page, 'Ajustes').click();
+  await settingsLink(page, 'Datos y respaldo').click();
   const backup = { version: 1, books: [{ id: 'x', title: 'Libro viejo', author: 'Autora', totalPages: 120, page: 30 }],
     study: { sessions: [{ id: 's', bookId: 'x', step: 'done', recall: 'Lo que recordaba', exam: ['¿Qué?'], closedOn: '2026-11-15' }], attempts: [] } };
   await page.getByLabel('Archivo de respaldo').setInputFiles({ name: 'respaldo.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
   await visible(page.getByText(/Importé 1 libro y 1 sesión/));
   await page.getByLabel('Archivo de respaldo').setInputFiles({ name: 'roto.json', mimeType: 'application/json', buffer: Buffer.from('{no es json') });
-  await visible(page.getByText('Ese archivo no es un respaldo válido.'));
+  await visible(page.getByText('Ese archivo no es un respaldo JSON válido.'));
+  assert.equal(await page.getByLabel('Archivo de respaldo').getAttribute('aria-describedby'), 'backup-help backup-file-error');
 });
 
 test('Ajustes confirma la contraseña de admin y el usuario nuevo puede ingresar', async t => {
@@ -358,12 +413,15 @@ test('Ajustes confirma la contraseña de admin y el usuario nuevo puede ingresar
   await page.reload();
   await visible(page.getByRole('heading', { name: 'Hoy', exact: true }));
   await tab(page, 'Ajustes').click();
+  await settingsLink(page, 'Cuenta y acceso').click();
   await page.getByLabel('Usuario nuevo').fill('ana');
   await page.getByLabel('Contraseña inicial').fill('clave de lectura de ana');
   const validate = page.getByLabel('Tu contraseña de administración');
   await validate.fill('clave equivocada');
   await button(page, 'Crear persona').click();
   await visible(page.getByText('La contraseña de administración no coincide.'));
+  assert.equal(await validate.getAttribute('aria-describedby'), 'person-admin-password-error');
+  assert.equal(await page.getByLabel('Usuario nuevo').getAttribute('aria-invalid'), null);
   await validate.fill(adminPassword);
   await button(page, 'Crear persona').click();
   await visible(page.getByText('Creé la persona.'));
@@ -375,5 +433,6 @@ test('Ajustes confirma la contraseña de admin y el usuario nuevo puede ingresar
   await button(page, 'Ingresar').click();
   await visible(button(page, 'Agregar un libro'));
   await tab(page, 'Ajustes').click();
+  await settingsLink(page, 'Cuenta y acceso').click();
   assert.equal(await button(page, 'Crear persona').count(), 0);
 });

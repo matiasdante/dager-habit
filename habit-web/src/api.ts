@@ -32,7 +32,8 @@ export interface AuthState {
 }
 
 export class ApiError extends Error {
-  constructor(readonly status: number, message: string, readonly requires?: string) { super(message); }
+  constructor(readonly status: number, message: string, readonly requires?: string,
+    readonly fields: Readonly<Record<string, string[]>> = {}) { super(message); }
 }
 
 const generic: Record<number, string> = {
@@ -57,7 +58,7 @@ export async function call<T = void>(method: string, url: string, body?: unknown
     const problem = await response.json().catch(() => null) as { errors?: Record<string, string[]>; title?: string; requires?: string } | null;
     const first = problem?.errors ? Object.values(problem.errors)[0]?.[0] : undefined;
     const known = response.status === 401 || response.status === 429 ? problem?.title : undefined;
-    throw new ApiError(response.status, first ?? known ?? generic[response.status] ?? 'Algo salió mal. Probá de nuevo.', problem?.requires);
+    throw new ApiError(response.status, first ?? known ?? generic[response.status] ?? 'Algo salió mal. Probá de nuevo.', problem?.requires, problem?.errors);
   }
   return (response.status === 204 ? undefined : await response.json()) as T;
 }

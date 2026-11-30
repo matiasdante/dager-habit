@@ -20,12 +20,14 @@ El sistema visual tiene una identidad coherente con el flujo. El detector de Imp
 - **UX Heuristics, 8/10.** Hoy indica la tarea y destaca un botón prioritario incluso en 320 px. Después del primer volcado explica cuándo aparece la semilla. Biblioteca conserva la búsqueda a la vista, anuncia el estado y ofrece una salida cuando no encuentra resultados. Ajustes agrupa las tareas y acerca la confirmación al control.
 - **Refactoring UI, 9/10.** Tamaño, peso y posición distinguen acción, calendario y planta. La escala tiene excepciones para los tamaños táctiles y el filete del sello.
 
-### Hallazgos abiertos
+### Resolución de los P2 en v1.3.0
 
-| Prioridad | Ubicación | Impacto |
+| Prioridad | Ubicación | Corrección |
 | --- | --- | --- |
-| P2 | `habit-web/src/read.ts`, volcado | Si se abandona el paso o se usa Atrás, el texto en curso se pierde. Recuperar el borrador cambiaría el comportamiento del flujo. |
-| P2 | `habit-web/src/settings.ts` y `habit-web/src/access.ts`, mensajes de formulario | Algunos errores que devuelve el servidor se anuncian para todo el formulario. Asociarlos al campo cuando haya uno identificable haría más directa la recuperación. |
+| P2 | Volcado | El borrador local conserva el texto, la página y la sesión de lectura tras volver atrás o recargar. Hoy ofrece retomarlo y la app lo elimina al sellarlo o descartarlo. |
+| P2 | Formularios de Ajustes | Se conservan los campos del error del servidor. Cada control afectado remite a su mensaje con `aria-describedby` y el foco vuelve al primer campo inválido. Los errores generales quedan en su formulario. |
+
+En Ajustes se agruparon Hábito, Avisos y sonido, Cuenta y acceso, y Datos y respaldo. En Android, el panel de servidor se desplaza por separado y cada WebView recibe los cambios de insets después del ajuste nativo del teclado.
 
 ## Vercel Web Interface Guidelines
 

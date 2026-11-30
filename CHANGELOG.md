@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## [1.3.0] - 2026-11-30
+
+- Ajustes por secciones con menú lateral en escritorio y tarjetas en celular.
+- El volcado conserva el texto y la página en un borrador de este dispositivo. Los errores de Ajustes se muestran junto al campo que hay que corregir.
+- En Android, el teclado deja desplazarse por el ingreso y el selector de servidor se abre en una ficha con el diseño de The Dager Habit.
+
 ## [1.2.0] - 2026-11-30
 
 - Temporizadores de 15 y 30 minutos. En modo Libre, una hora con volcado duplica el crecimiento y más de dos horas también da un abono.
@@ -69,6 +75,7 @@ Primera versión de The Dager Habit.
 - Evaluaciones opcionales con IA, descarga de resúmenes y sincronización opcional con NotebookLM Enterprise.
 - Arranque con Docker Compose, CI en GitHub Actions y licencia MIT.
 
+[1.3.0]: https://github.com/matiasdante/dager-habit/releases/tag/v1.3.0
 [1.2.0]: https://github.com/matiasdante/dager-habit/releases/tag/v1.2.0
 [1.1.0]: https://github.com/matiasdante/dager-habit/releases/tag/v1.1.0
 [1.0.0]: https://github.com/matiasdante/dager-habit/releases/tag/v1.0.0

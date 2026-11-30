@@ -34,7 +34,9 @@ const dateFormat = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'num
           </div>
           <div class="today-actions">
             <button type="button" class="primary" (click)="main()">{{ label() }}</button>
-            @if (reviewsDue() && store.activeBook()) {
+            @if (store.draft() && reviewsDue()) {
+              <button type="button" class="link" (click)="resumeDraft()">Retomar volcado</button>
+            } @else if (reviewsDue() && store.activeBook()) {
               <button type="button" class="link" (click)="read()">Leer ahora</button>
             }
           </div>
@@ -105,6 +107,7 @@ export class Today {
   protected readonly label = computed(() => {
     const due = this.store.reviews()?.due ?? [];
     if (due.length) return `Repasar "${due[0].bookTitle}"`;
+    if (this.store.draft()) return 'Retomar volcado';
     const book = this.store.activeBook();
     return book ? `Leer "${book.title}"` : 'Agregar un libro';
   });
@@ -112,9 +115,11 @@ export class Today {
   protected main() {
     const due = this.store.reviews()?.due ?? [];
     if (due.length) this.store.open({ kind: 'review', sessionId: due[0].sessionId });
+    else if (this.store.draft()) this.resumeDraft();
     else if (this.store.activeBook()) this.read();
     else this.store.go('library');
   }
 
   protected read() { this.store.open({ kind: 'read', bookId: this.store.activeBook()?.id }); }
+  protected resumeDraft() { this.store.open({ kind: 'read' }); }
 }

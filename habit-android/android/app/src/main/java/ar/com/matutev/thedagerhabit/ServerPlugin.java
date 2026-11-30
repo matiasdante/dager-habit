@@ -36,8 +36,9 @@ public class ServerPlugin extends Plugin {
     public void resize(PluginCall call) {
         MainActivity activity = (MainActivity) getActivity();
         int height = call.getInt("height", 48);
+        boolean expanded = call.getBoolean("expanded", false);
         activity.runOnUiThread(() -> {
-            activity.resizeSelector(height);
+            activity.resizeSelector(height, expanded);
             call.resolve();
         });
     }

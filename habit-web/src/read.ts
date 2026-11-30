@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
-import { call, messageOf } from './api';
+import { ApiError, call, messageOf } from './api';
 import { ActivitySeal } from './activity-seal';
 import { SoundEffects } from './sound-effects';
 import { Store, shortDay } from './store';
@@ -15,15 +15,30 @@ type Step = 'setup' | 'reading' | 'recall' | 'done';
       @switch (step()) {
         @case ('setup') {
           <h1 id="read-title" class="rule">Leer</h1>
+          @if (store.draft(); as draft) {
+            <div class="note draft-note">
+              <p>Tenés un volcado en borrador de <strong>{{ draftBookTitle(draft.bookId) }}</strong>.</p>
+              <button type="button" class="primary" (click)="resumeDraft()">Retomar volcado</button>
+              @if (confirmDiscard()) {
+                <p>Si lo descartás, perdés el texto y la página que anotaste.</p>
+                <div class="pair">
+                  <button type="button" class="secondary" (click)="discardDraft()">Descartar borrador</button>
+                  <button type="button" class="link" (click)="confirmDiscard.set(false)">Conservar borrador</button>
+                </div>
+              } @else {
+                <button type="button" class="link" (click)="confirmDiscard.set(true)">Descartar…</button>
+              }
+            </div>
+          }
           <label class="field">Libro
-            <select (change)="bookId.set(+$any($event.target).value)">
+            <select (change)="bookId.set(+$any($event.target).value)" [disabled]="busy()">
               @for (book of books(); track book.id) { <option [value]="book.id" [selected]="book.id === bookId()">{{ book.title }}</option> }
             </select>
           </label>
           <fieldset class="chips" [attr.aria-describedby]="minutes() ? null : 'reading-rewards'">
             <legend>¿Cuánto vas a leer?</legend>
             @for (option of options; track option.label) {
-              <label><input type="radio" name="minutes" [checked]="minutes() === option.value" (change)="minutes.set(option.value)">
+              <label><input type="radio" name="minutes" [checked]="minutes() === option.value" (change)="minutes.set(option.value)" [disabled]="busy()">
                 <span>{{ option.label }}</span></label>
             }
           </fieldset>
@@ -33,7 +48,7 @@ type Step = 'setup' | 'reading' | 'recall' | 'done';
               <p><strong>Más de 2 horas</strong> también te da un abono por día. Guardá el volcado para acreditar las recompensas.</p>
             </div>
           }
-          <button type="button" class="primary" (click)="start()" [disabled]="busy() || !bookId()">Empezar</button>
+          <button type="button" class="primary" (click)="start()" [disabled]="busy() || !bookId() || !!store.draft()">Empezar</button>
         }
         @case ('reading') {
           <h1 #stepTitle id="read-title" class="rule" tabindex="-1">Leyendo</h1>
@@ -59,15 +74,26 @@ type Step = 'setup' | 'reading' | 'recall' | 'done';
           <h1 #stepTitle id="read-title" class="rule" tabindex="-1">Volcado</h1>
           <div class="field">
             <label for="reading-recall">¿Qué recordás de lo que leíste?</label>
-            <span id="recall-help" class="hint">Escribilo o dictalo con el micrófono del teclado, sin mirar el libro.</span>
-            <textarea id="reading-recall" aria-describedby="recall-help" [value]="recall()" (input)="recall.set($any($event.target).value)" rows="7" maxlength="5000"
+            <span id="recall-help" class="hint">{{ draftStored() ? 'El borrador se guarda en este dispositivo.' : 'El borrador queda abierto en esta visita.' }}</span>
+            <textarea id="reading-recall" aria-describedby="recall-help" [value]="recall()" (input)="editRecall($any($event.target).value)" [readOnly]="busy()" rows="7" maxlength="5000"
               placeholder="Con tus palabras, sin ordenar nada."></textarea>
           </div>
           <label class="field small">Hasta qué página llegaste (opcional)
-            <input type="number" inputmode="numeric" min="0" [max]="book()?.totalPages ?? 100000" [value]="pageTo()" (input)="pageTo.set($any($event.target).value)">
+            <input type="number" inputmode="numeric" min="0" [max]="book()?.totalPages ?? 100000" [value]="pageTo()" (input)="editPage($any($event.target).value)" [readOnly]="busy()">
           </label>
           @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-          <button type="button" class="primary" (click)="seal()" [disabled]="busy()">Sellar</button>
+          @if (missingSession() && book()) {
+            <button type="button" class="primary" (click)="recreateSession()" [disabled]="busy()">Guardar como volcado nuevo</button>
+          } @else if (!missingSession()) {
+            <button type="button" class="primary" (click)="seal()" [disabled]="busy()">Sellar</button>
+          }
+          @if (confirmDiscard()) {
+            <p class="hint">Si lo descartás, perdés el texto y la página que anotaste.</p>
+            <div class="pair">
+              <button type="button" class="secondary" (click)="discardDraft()" [disabled]="busy()">Descartar borrador</button>
+              <button type="button" class="link" (click)="confirmDiscard.set(false)">Conservar borrador</button>
+            </div>
+          }
         }
         @case ('done') {
           <h1 #stepTitle id="read-title" class="rule" tabindex="-1">Lectura guardada</h1>
@@ -78,7 +104,12 @@ type Step = 'setup' | 'reading' | 'recall' | 'done';
         }
       }
       @if (step() === 'setup' && error()) { <p class="error" role="alert">{{ error() }}</p> }
-      @if (step() !== 'done') { <button type="button" class="link" (click)="store.close()">Cancelar</button> }
+      @if (step() === 'recall') {
+        <div class="pair draft-actions">
+          <button type="button" class="link" (click)="store.close()" [disabled]="busy()">Guardar borrador y salir</button>
+          @if (!confirmDiscard()) { <button type="button" class="link" (click)="confirmDiscard.set(true)" [disabled]="busy()">Descartar…</button> }
+        </div>
+      } @else if (step() !== 'done') { <button type="button" class="link" (click)="store.close()">Cancelar</button> }
     </section>
   `,
 })
@@ -98,10 +129,14 @@ export class Read implements OnDestroy {
   protected readonly pageTo = signal('');
   protected readonly musicPlaying = signal(false);
   protected readonly musicError = signal('');
+  protected readonly draftStored = signal(true);
+  protected readonly confirmDiscard = signal(false);
+  protected readonly missingSession = signal(false);
 
   private readonly stepTitle = viewChild<ElementRef<HTMLElement>>('stepTitle');
   private readonly music = viewChild<ElementRef<HTMLAudioElement>>('music');
   private readonly sounds = inject(SoundEffects);
+  private readonly draftOwner = this.store.me()?.id;
   private sessionId = 0;
   private startedAt = 0;
   private timer: ReturnType<typeof setInterval> | undefined;
@@ -120,6 +155,8 @@ export class Read implements OnDestroy {
     const flow = this.store.flow();
     const wanted = flow?.kind === 'read' ? flow.bookId : undefined;
     this.bookId.set(wanted ?? this.store.activeBook()?.id ?? this.books()[0]?.id ?? 0);
+    const draft = this.store.draft();
+    if (draft && (!wanted || wanted === draft.bookId)) this.resumeDraft();
     afterRenderEffect(() => {
       if (this.step() !== 'setup') this.stepTitle()?.nativeElement.focus();
     });
@@ -145,6 +182,7 @@ export class Read implements OnDestroy {
   }
 
   protected async start() {
+    if (this.store.draft() || this.busy()) return;
     this.busy.set(true);
     this.error.set('');
     try {
@@ -169,6 +207,7 @@ export class Read implements OnDestroy {
       if (!this.minutes()) await call('POST', `/api/sessions/${this.sessionId}/stop-reading`);
       clearInterval(this.timer);
       this.step.set('recall');
+      this.persistDraft();
     } catch (error) {
       this.error.set(messageOf(error));
     } finally {
@@ -176,20 +215,66 @@ export class Read implements OnDestroy {
     }
   }
 
-  protected async seal() {
+  protected editRecall(value: string) { this.recall.set(value); this.persistDraft(); }
+  protected editPage(value: string) { this.pageTo.set(value); this.persistDraft(); }
+
+  protected draftBookTitle(id: number) { return this.store.books().find(book => book.id === id)?.title ?? 'tu lectura anterior'; }
+
+  protected resumeDraft() {
+    const draft = this.store.draft();
+    if (!draft) return;
+    this.sessionId = draft.sessionId;
+    this.bookId.set(draft.bookId);
+    this.recall.set(draft.recall);
+    this.pageTo.set(draft.pageTo);
+    this.confirmDiscard.set(false);
+    this.step.set('recall');
+    this.persistDraft();
+  }
+
+  protected discardDraft() {
+    if (this.busy()) return;
+    this.store.updateDraft(this.draftOwner, null);
+    this.confirmDiscard.set(false);
+    if (this.step() === 'recall') void this.store.close();
+  }
+
+  private persistDraft() {
+    this.draftStored.set(this.store.updateDraft(this.draftOwner, {
+      sessionId: this.sessionId, bookId: this.bookId(), recall: this.recall(), pageTo: this.pageTo(),
+    }));
+  }
+
+  protected seal() { return this.saveReading(false); }
+  protected recreateSession() { return this.saveReading(true); }
+
+  private async saveReading(recreate: boolean) {
+    if (this.busy()) return;
     this.sounds.prepare(Boolean(this.recall().trim()));
     this.busy.set(true);
     this.error.set('');
     try {
+      if (recreate) {
+        const session = await call<{ id: number }>('POST', '/api/sessions', { bookId: this.bookId() });
+        this.sessionId = session.id;
+        this.missingSession.set(false);
+        this.persistDraft();
+      }
       const result = await call<{ dueOn: string | null; activityId?: number | null }>('POST', `/api/sessions/${this.sessionId}/finish`, {
         pageTo: this.pageTo().trim() === '' ? null : Number(this.pageTo()),
         recall: this.recall(),
       });
       this.dueOn.set(result.dueOn ? shortDay(result.dueOn) : '');
       this.activityId.set(result.activityId ?? null);
+      if (this.store.draft()?.sessionId === this.sessionId) this.store.updateDraft(this.draftOwner, null);
       this.step.set('done');
     } catch (error) {
-      this.error.set(messageOf(error));
+      if (error instanceof ApiError && error.status === 404) {
+        this.missingSession.set(true);
+        this.error.set('La sesión original ya no está disponible. Conservamos el texto del borrador.');
+      } else if (error instanceof ApiError && error.status === 409) {
+        this.error.set('La sesión ya se cerró. El borrador sigue acá por si necesitás copiar el texto.');
+      } else this.error.set(messageOf(error));
     }
     this.busy.set(false);
   }

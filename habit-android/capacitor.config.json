@@ -2,5 +2,8 @@
   "appId": "ar.com.matutev.thedagerhabit",
   "appName": "The Dager Habit",
   "webDir": "www",
-  "loggingBehavior": "none"
+  "loggingBehavior": "none",
+  "plugins": {
+    "SystemBars": { "insetsHandling": "disable" }
+  }
 }

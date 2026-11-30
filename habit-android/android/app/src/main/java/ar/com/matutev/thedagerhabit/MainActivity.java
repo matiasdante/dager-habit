@@ -6,8 +6,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
@@ -45,8 +47,12 @@ public class MainActivity extends BridgeActivity {
     private WebView selector;
     private WebView remote;
     private String origin;
-    private int selectorHeight = 48;
+    private int selectorHeight = 56;
+    private boolean selectorExpanded;
+    private boolean signedInScreen;
     private boolean failed;
+    private Insets windowPadding = Insets.NONE;
+    private boolean keyboardVisible;
     private PermissionRequest pendingCamera;
     private ValueCallback<Uri[]> pendingFile;
     private final ActivityResultLauncher<String> cameraPermission = registerForActivityResult(
@@ -81,21 +87,44 @@ public class MainActivity extends BridgeActivity {
         setContentView(layout);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         ViewCompat.setOnApplyWindowInsetsListener(layout, (view, windowInsets) -> {
-            Insets insets = windowInsets.getInsets(
-                WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime()
-            );
-            view.setPadding(insets.left, insets.top, insets.right, insets.bottom);
-            return WindowInsetsCompat.CONSUMED;
+            int paddedTypes = WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime();
+            windowPadding = windowInsets.getInsets(paddedTypes);
+            keyboardVisible = windowInsets.isVisible(WindowInsetsCompat.Type.ime());
+            applyWindowPadding();
+            // Let both WebViews observe inset changes after the native layout has handled them.
+            return new WindowInsetsCompat.Builder(windowInsets).setInsets(paddedTypes, Insets.NONE).build();
+        });
+        layout.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (bottom - top != oldBottom - oldTop) applyWindowPadding();
         });
         ViewCompat.requestApplyInsets(layout);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (remote != null && !failed && remote.canGoBack()) remote.goBack();
+                if (selectorExpanded && remote != null && !failed) selector.evaluateJavascript("document.querySelector('#server').open = false", null);
+                else if (remote != null && !failed && remote.canGoBack()) remote.goBack();
                 else finish();
             }
         });
+    }
+
+    private void applyWindowPadding() {
+        int bottom = windowPadding.bottom;
+        if (keyboardVisible && layout.getHeight() > 0) {
+            int[] position = new int[2];
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                layout.getLocationInWindow(position);
+                int windowHeight = getWindowManager().getCurrentWindowMetrics().getBounds().height();
+                bottom = ViewportInsets.remainingBottom(windowHeight, position[1] + layout.getHeight(), bottom);
+            } else {
+                Rect visibleWindow = new Rect();
+                layout.getWindowVisibleDisplayFrame(visibleWindow);
+                layout.getLocationOnScreen(position);
+                bottom = Math.max(0, position[1] + layout.getHeight() - visibleWindow.bottom);
+            }
+        }
+        layout.setPadding(windowPadding.left, windowPadding.top, windowPadding.right, bottom);
     }
 
     String savedAddress() {
@@ -110,6 +139,7 @@ public class MainActivity extends BridgeActivity {
         String previous = savedAddress();
         origin = url;
         failed = false;
+        signedInScreen = false;
         disposeRemote();
         WebView view = new WebView(this);
         remote = view;
@@ -125,8 +155,8 @@ public class MainActivity extends BridgeActivity {
         view.setWebViewClient(new ServerClient());
         view.setWebChromeClient(new ServerChrome());
         layout.addView(view, new LinearLayout.LayoutParams(-1, 0, 1));
-        selector.setVisibility(View.VISIBLE);
-        resizeSelector(selectorHeight);
+        updateViews();
+        ViewCompat.requestApplyInsets(layout);
 
         Runnable load = () -> {
             if (remote != view) return;
@@ -145,23 +175,25 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    void resizeSelector(int height) {
-        selectorHeight = Math.max(48, height);
-        if (remote == null || failed) {
-            selector.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
-        } else {
-            int pixels = Math.round(selectorHeight * getResources().getDisplayMetrics().density);
-            selector.setLayoutParams(new LinearLayout.LayoutParams(-1, pixels));
-        }
+    void resizeSelector(int height, boolean expanded) {
+        selectorHeight = Math.max(48, Math.min(112, height));
+        selectorExpanded = expanded;
+        updateViews();
+    }
+
+    private void updateViews() {
+        boolean showEditor = selectorExpanded || remote == null || failed;
+        if (remote != null) remote.setVisibility(showEditor ? View.GONE : View.VISIBLE);
+        selector.setVisibility(showEditor || !signedInScreen ? View.VISIBLE : View.GONE);
+        int pixels = Math.round(selectorHeight * getResources().getDisplayMetrics().density);
+        selector.setLayoutParams(showEditor ? new LinearLayout.LayoutParams(-1, 0, 1) : new LinearLayout.LayoutParams(-1, pixels));
     }
 
     private void connectionError(WebView view, String message) {
         if (view != remote || failed) return;
         failed = true;
         view.stopLoading();
-        view.setVisibility(View.GONE);
-        selector.setVisibility(View.VISIBLE);
-        resizeSelector(selectorHeight);
+        updateViews();
         ((ServerPlugin) getBridge().getPlugin("Server").getInstance()).showError(message);
     }
 
@@ -228,7 +260,8 @@ public class MainActivity extends BridgeActivity {
         @Override
         public void onReceivedTitle(WebView view, String title) {
             if (view == remote && !failed) {
-                selector.setVisibility(SIGNED_IN_SCREENS.contains(title) ? View.GONE : View.VISIBLE);
+                signedInScreen = SIGNED_IN_SCREENS.contains(title);
+                updateViews();
             }
         }
 
