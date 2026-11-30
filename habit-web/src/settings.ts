@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { call, messageOf } from './api';
 import { Access } from './access';
 import { Reminders } from './reminders';
+import { SoundEffects } from './sound-effects';
 import { Store, addDays, shortDay } from './store';
 
 @Component({
@@ -38,7 +39,7 @@ import { Store, addDays, shortDay } from './store';
         <ul class="lives">
           @for (life of lives(); track life.number) {
             <li class="mini">
-              <span class="mono">Vida {{ life.number }}, {{ life.fulfilledDays }} días</span>
+              <span class="mono">Vida {{ life.number }}, {{ life.fulfilledDays }} {{ life.fulfilledDays === 1 ? 'día' : 'días' }} de crecimiento</span>
               <span>{{ life.diedOn ? day(life.plantedOn) + ' al ' + day(life.diedOn) : 'Desde el ' + day(life.plantedOn) + ', en curso' }}</span>
             </li>
           } @empty {
@@ -48,6 +49,14 @@ import { Store, addDays, shortDay } from './store';
       </section>
 
       <app-reminders class="settings-group" />
+
+      <section class="settings-group" aria-labelledby="sound-title">
+        <h2 class="label" id="sound-title">Sonido</h2>
+        <label class="sound-option">
+          <input type="checkbox" [checked]="sounds.enabled()" (change)="sounds.setEnabled($any($event.target).checked)">
+          Efectos de sello y riego
+        </label>
+      </section>
 
       <section class="settings-group" aria-labelledby="zone-title">
         <h2 class="label" id="zone-title">Zona horaria</h2>
@@ -78,6 +87,7 @@ import { Store, addDays, shortDay } from './store';
 })
 export class Settings {
   protected readonly store = inject(Store);
+  protected readonly sounds = inject(SoundEffects);
   protected readonly notice = signal<{ area: 'pause' | 'zone' | 'backup'; text: string; failed: boolean } | null>(null);
   protected readonly failed = computed(() => this.notice()?.failed ?? false);
   protected readonly device = signal(Intl.DateTimeFormat().resolvedOptions().timeZone);

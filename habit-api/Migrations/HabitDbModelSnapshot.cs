@@ -36,6 +36,9 @@ namespace Habit.Api.Migrations
                     b.Property<DateTime>("OccurredAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Reward")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("UserId")
                         .HasColumnType("INTEGER");
 
@@ -142,6 +145,9 @@ namespace Habit.Api.Migrations
 
                     b.Property<DateOnly>("Day")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("Reward")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -258,6 +264,7 @@ namespace Habit.Api.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("EndedAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("Minutes")
@@ -265,6 +272,9 @@ namespace Habit.Api.Migrations
 
                     b.Property<int?>("PageTo")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("ReadingStoppedAt")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Recall")
                         .HasMaxLength(5000)

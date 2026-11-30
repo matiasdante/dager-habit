@@ -93,8 +93,9 @@ internal sealed class ReadingSession
     public int UserId { get; set; }
     public int BookId { get; set; }
     public DateTime StartedAt { get; set; } = DateTime.UtcNow;
-    /// <summary>Duración elegida: 10, 15 o null si fue libre.</summary>
+    /// <summary>Duración elegida: 15, 30 o null si fue libre. El valor legado 10 se conserva.</summary>
     public int? Minutes { get; set; }
+    public DateTime? ReadingStoppedAt { get; set; }
     public DateTime? EndedAt { get; set; }
     public int? PageTo { get; set; }
     public string? Recall { get; set; }
@@ -115,6 +116,7 @@ internal sealed class ReviewAttempt
 }
 
 internal enum ActivityKind { SessionStarted, Volcado, Review }
+internal enum ReadingReward { None, DoubleGrowth, Fertilizer }
 
 /// <summary>Registro de cada acción con su hora local. Alimenta la planta y, más adelante, el horario inteligente.</summary>
 internal sealed class ActivityEvent
@@ -126,6 +128,7 @@ internal sealed class ActivityEvent
     public DateOnly LocalDay { get; set; }
     /// <summary>Minutos desde la medianoche, en la zona de la persona.</summary>
     public int LocalMinute { get; set; }
+    public ReadingReward Reward { get; set; }
 }
 
 internal enum DayStatus { Fulfilled, Missed, Neutral }
@@ -137,6 +140,7 @@ internal sealed class DayRecord
     public int UserId { get; set; }
     public DateOnly Day { get; set; }
     public DayStatus Status { get; set; }
+    public ReadingReward Reward { get; set; }
 }
 
 /// <summary>Pausa manual (viaje, enfermedad): los días dentro del rango son neutros. Ambos extremos incluidos.</summary>
@@ -193,6 +197,7 @@ internal sealed class HabitDb(DbContextOptions<HabitDb> options, CurrentUser cur
 
         model.Entity<ReadingSession>(session =>
         {
+            session.Property(item => item.EndedAt).IsConcurrencyToken();
             session.HasQueryFilter(item => item.UserId == current.Id);
             session.HasOne<User>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
             session.HasOne<Book>().WithMany().HasForeignKey(item => item.BookId).OnDelete(DeleteBehavior.Cascade);

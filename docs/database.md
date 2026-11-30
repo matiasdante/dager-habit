@@ -8,6 +8,8 @@ El usuario inicial (`Id = 1`) conserva sus datos y pasa a llamarse `admin` si to
 
 La planta no tiene tabla propia: sale de recorrer `DayRecords` en orden (`PlantEngine.Fold`), y cada vida y su marca de resiliencia se derivan de ese historial. Los días se cierran al consultar la planta y quedan guardados, así archivar un libro después no borra una falta.
 
+`ReadingStoppedAt` se fija una vez al terminar de leer. El volcado libre guarda en `ActivityEvents.Reward` la recompensa calculada con el tiempo del servidor. Al cerrar el día se guarda en `DayRecords.Reward` la mayor recompensa alcanzada. El historial aplica el crecimiento doble, el tope de tres abonos y su uso automático ante una falta.
+
 `MetadataStatus` es `Complete` cuando el libro tiene el total de páginas. Las portadas no están en la base: viven como archivos en `covers/<id>` dentro de `HABIT_DATA_DIR`.
 
 ```mermaid
@@ -24,7 +26,8 @@ erDiagram
         INTEGER UserId FK "NOT NULL"
         INTEGER BookId FK "NOT NULL"
         TEXT StartedAt "NOT NULL, UTC"
-        INTEGER Minutes "10, 15 o vacío si fue libre"
+        INTEGER Minutes "15, 30 o vacío si fue libre; 10 legado"
+        TEXT ReadingStoppedAt "UTC; fin de lectura, si fue registrado"
         TEXT EndedAt "UTC; vacío mientras está abierta"
         INTEGER PageTo
         TEXT Recall "volcado, máx. 5000"
@@ -49,6 +52,7 @@ erDiagram
         INTEGER UserId FK "NOT NULL"
         TEXT Day UK "NOT NULL, día local, único por usuario"
         TEXT Status "NOT NULL, Fulfilled, Missed o Neutral"
+        INTEGER Reward "NOT NULL, mayor recompensa del día"
     }
 
     PauseRanges {
@@ -65,6 +69,7 @@ erDiagram
         TEXT OccurredAt "NOT NULL, UTC"
         TEXT LocalDay "NOT NULL"
         INTEGER LocalMinute "NOT NULL, minutos desde medianoche"
+        INTEGER Reward "NOT NULL, 0 ninguna, 1 doble, 2 doble y abono"
     }
 
     Users {

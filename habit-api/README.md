@@ -35,7 +35,7 @@ Todo pedido que cambia datos lleva la cabecera `X-Habit-Request: 1`. Las rutas d
 | `GET /health` | Estado del servicio. |
 | `GET /api/me`, `PUT /api/me/time-zone`, `PUT /api/me/reminder` | Persona actual, zona horaria y hora del aviso. |
 | `GET /api/books/search?q=`, `GET/POST /api/books`, `PATCH /api/books/{id}`, `GET /api/books/{id}/cover` | Biblioteca y datos de libros. |
-| `POST /api/sessions`, `POST /api/sessions/{id}/finish`, `GET /api/sessions/{id}` | Sesión de lectura y volcado. |
+| `POST /api/sessions`, `POST /api/sessions/{id}/stop-reading`, `POST /api/sessions/{id}/finish`, `GET /api/sessions/{id}` | Sesión de lectura y volcado. En modo libre, `stop-reading` fija en el servidor el fin de la lectura. |
 | `GET /api/reviews`, `POST /api/sessions/{id}/review` | Repasos que vencen y respuesta (`remembered`). |
 | `GET /api/plant`, `GET/POST /api/pauses`, `DELETE /api/pauses/{id}` | Planta y pausas. |
 | `GET /api/auth`, `POST /api/auth/{login,bootstrap,logout,password}`, `POST /api/auth/totp/{setup,confirm,disable}`, `GET/POST /api/users` | Ingreso, contraseña inicial, segundo factor y personas. |

@@ -4,9 +4,14 @@ using System.Text.Json;
 
 public sealed class PlantEngineTests
 {
-    // Un carácter por día consecutivo: F cumplido, M no cumplido, N neutro.
+    // F cumplido, B crecimiento doble, A abono, M falta, N neutro.
     private static PlantState Fold(string days) => PlantEngine.Fold(days.Select((letter, index) =>
-        (new DateOnly(2026, 11, 1).AddDays(index), letter switch { 'F' => DayStatus.Fulfilled, 'M' => DayStatus.Missed, _ => DayStatus.Neutral })));
+        new DayRecord
+        {
+            Day = new DateOnly(2026, 11, 1).AddDays(index),
+            Status = letter switch { 'F' or 'B' or 'A' => DayStatus.Fulfilled, 'M' => DayStatus.Missed, _ => DayStatus.Neutral },
+            Reward = letter switch { 'B' => ReadingReward.DoubleGrowth, 'A' => ReadingReward.Fertilizer, _ => ReadingReward.None }
+        }));
 
     [Theory]
     [InlineData("")]
@@ -84,6 +89,25 @@ public sealed class PlantEngineTests
     [InlineData(29, "adult")]
     [InlineData(30, "flowering")]
     public void GrowsWithTheFulfilledDays(int days, string stage) => Assert.Equal(stage, Fold(new string('F', days)).Stage);
+
+    [Fact]
+    public void DoubleGrowthCanStartAsASproutButOnlyRepairsOneDayOfWilt()
+    {
+        var first = Fold("B");
+        Assert.Equal(("sprout", 2), (first.Stage, first.GrowthDays));
+        var recovery = Fold("FMB");
+        Assert.Equal((1, 1, 3), (recovery.Wilt, recovery.RecoveryDays, recovery.GrowthDays));
+    }
+
+    [Fact]
+    public void FertilizerCapsAtThreeAndOnlyProtectsMissedDays()
+    {
+        var saved = Fold("AAAAN");
+        Assert.Equal((0, 3, 8), (saved.Wilt, saved.Fertilizer, saved.GrowthDays));
+        var protectedDays = Fold("AAAANMMM");
+        Assert.Equal((0, 0, 8), (protectedDays.Wilt, protectedDays.Fertilizer, protectedDays.GrowthDays));
+        Assert.Equal(1, Fold("AAAANMMMM").Wilt);
+    }
 }
 
 public sealed class PlantApiTests(SessionApiFactory factory) : IClassFixture<SessionApiFactory>
@@ -103,8 +127,8 @@ public sealed class PlantApiTests(SessionApiFactory factory) : IClassFixture<Ses
     {
         var bookId = (await Json(await Send(HttpMethod.Post, "/api/books", new { title = "Libro", author = "Ana", totalPages = 300 }))).GetProperty("id").GetInt32();
         var id = (await Json(await Send(HttpMethod.Post, "/api/sessions", new { bookId }))).GetProperty("id").GetInt32();
-        await Send(HttpMethod.Post, $"/api/sessions/{id}/finish", new { recall });
-        return bookId;
+        var result = await Json(await Send(HttpMethod.Post, $"/api/sessions/{id}/finish", new { recall }));
+        return result.GetProperty("activityId").GetInt32();
     }
 
     [Fact]
@@ -112,10 +136,15 @@ public sealed class PlantApiTests(SessionApiFactory factory) : IClassFixture<Ses
     {
         await Send(HttpMethod.Put, "/api/me/time-zone", new { timeZone = "America/Argentina/Buenos_Aires" });
         At("2026-11-20T15:00:00Z");
-        await Read("Lo que leí hoy");
-        var today = await Json(await Send(HttpMethod.Get, "/api/plant"));
+        var first = await Read("Lo que leí hoy");
+        var second = await Read("Lo que leí después");
+        var today = await Json(await Send(HttpMethod.Get, $"/api/plant?wateredBy={first}"));
         Assert.Equal("none", today.GetProperty("stage").GetString());
         Assert.True(today.GetProperty("todayDone").GetBoolean());
+        var preview = today.GetProperty("afterToday");
+        Assert.Equal("seed", preview.GetProperty("stage").GetString());
+        Assert.Equal(1, preview.GetProperty("growthDays").GetInt32());
+        Assert.Equal(JsonValueKind.Null, (await Json(await Send(HttpMethod.Get, $"/api/plant?wateredBy={second}"))).GetProperty("afterToday").ValueKind);
 
         At("2026-11-21T15:00:00Z");
         Assert.Equal("seed", (await Json(await Send(HttpMethod.Get, "/api/plant"))).GetProperty("stage").GetString());

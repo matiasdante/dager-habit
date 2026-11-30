@@ -51,7 +51,7 @@ internal static class SessionEndpoints
             if (!AppAccess.IsBrowserRequest(context)) return Results.StatusCode(403);
             var problems = new Dictionary<string, string[]>();
             if (request.BookId is null) problems["bookId"] = ["Elegí un libro."];
-            if (request.Minutes is not null and not (10 or 15)) problems["minutes"] = ["Elegí 10 o 15 minutos, o dejalo libre."];
+            if (request.Minutes is not null and not (15 or 30)) problems["minutes"] = ["Elegí 15 o 30 minutos, o dejalo libre."];
             if (problems.Count > 0) return Results.ValidationProblem(problems);
             if (await db.Books.FirstOrDefaultAsync(book => book.Id == request.BookId && !book.Archived, cancellation) is null)
                 return Results.NotFound();
@@ -64,6 +64,18 @@ internal static class SessionEndpoints
             db.Activity.Add(Event(current, ActivityKind.SessionStarted, now));
             await db.SaveChangesAsync(cancellation);
             return Results.Created($"/api/sessions/{started.Id}", new { started.Id, started.BookId, started.Minutes });
+        });
+
+        app.MapPost("/api/sessions/{id:int}/stop-reading", async (HttpContext context, int id, HabitDb db,
+            TimeProvider time, CancellationToken cancellation) =>
+        {
+            if (!AppAccess.IsBrowserRequest(context)) return Results.StatusCode(403);
+            var now = time.GetUtcNow().UtcDateTime;
+            var open = db.Sessions.Where(session => session.Id == id && session.EndedAt == null);
+            var stopped = await open.Where(session => session.ReadingStoppedAt == null)
+                .ExecuteUpdateAsync(set => set.SetProperty(session => session.ReadingStoppedAt, now), cancellation);
+            if (stopped > 0 || await open.AnyAsync(cancellation)) return Results.NoContent();
+            return await db.Sessions.AnyAsync(session => session.Id == id, cancellation) ? Results.Conflict() : Results.NotFound();
         });
 
         app.MapPost("/api/sessions/{id:int}/finish", async (HttpContext context, int id, FinishSession request, HabitDb db,
@@ -85,14 +97,18 @@ internal static class SessionEndpoints
             session.ClosedOn = now.Day;
             session.PageTo = request.PageTo;
             if (request.PageTo is not null) book.Page = request.PageTo;
+            ActivityEvent? activity = null;
             if (!string.IsNullOrEmpty(recall))
             {
                 session.Recall = recall;
                 session.DueOn = ReviewSchedule.FirstDue(now.Day);
-                db.Activity.Add(Event(current, ActivityKind.Volcado, now));
+                activity = Event(current, ActivityKind.Volcado, now);
+                activity.Reward = RewardFor(session);
+                db.Activity.Add(activity);
             }
-            await db.SaveChangesAsync(cancellation);
-            return Results.Ok(new { session.Id, session.BookId, session.PageTo, session.ClosedOn, session.DueOn });
+            try { await db.SaveChangesAsync(cancellation); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict(); }
+            return Results.Ok(new { session.Id, session.BookId, session.PageTo, session.ClosedOn, session.DueOn, ActivityId = activity?.Id });
         });
 
         app.MapGet("/api/sessions/{id:int}", async (int id, HabitDb db, CancellationToken cancellation) =>
@@ -133,12 +149,21 @@ internal static class SessionEndpoints
             session.Stage = stage;
             session.DueOn = due;
             db.Attempts.Add(new ReviewAttempt { UserId = current.Id, SessionId = id, Day = now.Day, Remembered = answer.Remembered.Value });
-            db.Activity.Add(Event(current, ActivityKind.Review, now));
+            var activity = Event(current, ActivityKind.Review, now);
+            db.Activity.Add(activity);
             await db.SaveChangesAsync(cancellation);
-            return Results.Ok(new { session.Id, session.Stage, session.DueOn, Done = due is null });
+            return Results.Ok(new { session.Id, session.Stage, session.DueOn, Done = due is null, ActivityId = activity.Id });
         });
     }
 
     private static ActivityEvent Event(CurrentUser current, ActivityKind kind, (DateTime Utc, DateOnly Day, int Minute) now) =>
         new() { UserId = current.Id, Kind = kind, OccurredAt = now.Utc, LocalDay = now.Day, LocalMinute = now.Minute };
+
+    private static ReadingReward RewardFor(ReadingSession session)
+    {
+        if (session.Minutes is not null || session.ReadingStoppedAt is not { } stoppedAt) return ReadingReward.None;
+        var duration = stoppedAt - session.StartedAt;
+        if (duration > TimeSpan.FromHours(2)) return ReadingReward.Fertilizer;
+        return duration >= TimeSpan.FromHours(1) ? ReadingReward.DoubleGrowth : ReadingReward.None;
+    }
 }

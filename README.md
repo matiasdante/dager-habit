@@ -39,10 +39,12 @@ El APK usa CapacitorJS 8 y muestra la misma web de tu servidor. Si el WebView de
 ## Cómo funciona
 
 1. **Agregá un libro** en **Biblioteca**: buscá por título, autor o ISBN, o escaneá el código de barras de la contratapa. Los datos (páginas, año, portada) se completan solos desde fuentes públicas. Si no aparece, "Agregar igual" lo guarda con el título y la app sigue buscándolo después.
-2. **Leé** 10 o 15 minutos, o lo que quieras. Durante el temporizador podés activar música ambiente. Al terminar, escribí o dictá con el micrófono del teclado lo que recordás, sin mirar el libro. Eso es el **volcado**, y es lo único que tenés que cargar.
+2. **Leé** con un temporizador de 15 o 30 minutos, o en modo **Libre**. Durante la lectura podés activar música ambiente. Al terminar, escribí o dictá con el micrófono del teclado lo que recordás, sin mirar el libro. Eso es el **volcado**.
 3. **Repasá** cuando toca. A los 2 días la app te pregunta qué recordás de lo que leíste; después de intentarlo ves tu volcado y elegís **Lo recordaba** o **Me costó**. Los repasos siguen a los 3, 5 y 7 días; si te costó, se repite al día siguiente.
-4. **Cuidá tu planta.** Cada día que hacés un repaso o un volcado, crece: semilla, brote, planta joven, adulta y en flor (1, 3, 7, 14 y 30 días cumplidos). Un día sin cumplir la marchita un nivel durante cuatro días; tres días cumplidos seguidos la recuperan. Si pasan cinco, la planta termina su vida, queda guardada como una marca y tu próximo día cumplido planta una semilla nueva. No hay castigo: es un reinicio.
+4. **Cuidá tu planta.** Cada día con repaso o volcado suma crecimiento. Las etapas normales son semilla, brote, planta joven, adulta y en flor (1, 3, 7, 14 y 30 días de crecimiento). Si el primer día suma dos con el bonus, la planta nace como brote. Una falta marchita la planta un nivel. Tres días de actividad la recuperan y la quinta falta sin protección cierra esa vida.
 5. **Pausá** cuando viajás o te enfermás. Los días pausados y los días sin nada para hacer (sin repasos ni libro en curso) no cuentan ni marchitan.
+
+En **Libre**, la app mide el tiempo entre **Empezar** y **Terminé de leer**. Con una hora o más y un volcado guardado, ese día suma dos días de crecimiento. Más de dos horas también te da un abono. Podés ganar cada recompensa una vez por día y guardar hasta tres abonos. Cuando faltás un día que marchitaría la planta, se usa un abono automáticamente. En **Hoy** podés ver cuántos quedan.
 
 La web es una PWA en Angular 22 que podés instalar desde el navegador. La API en ASP.NET Core 10 la sirve y guarda todo en SQLite. Cada acción registra la hora a la que la hacés, para poder sugerir mejores horarios más adelante.
 
@@ -58,7 +60,7 @@ docker compose exec app dotnet Habit.Api.dll reset-password <usuario>
 
 Genera una contraseña nueva, quita el segundo factor y cierra las sesiones.
 
-**Recordatorios.** Un aviso por día a la hora que elijas, solo si hay algo para hacer y todavía no cumpliste el día: "Tenés 2 repasos" o "¿10 minutos de lectura?". Se activan en **Ajustes**.
+**Recordatorios.** Un aviso por día a la hora que elijas, solo si hay algo para hacer y todavía no cumpliste el día. Por ejemplo, «Tenés 2 repasos» o «¿15 minutos de lectura?». Se activan en **Ajustes**.
 
 **HTTPS.** Configurá la contraseña inicial desde `localhost` antes de entrar por un proxy. Mantené el puerto del contenedor publicado en loopback. Si usás un proxy inverso, conservá el host público y enviá `X-Forwarded-Proto`. Usá un certificado que tu navegador acepte para proteger el ingreso y recibir avisos fuera de tu equipo.
 

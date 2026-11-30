@@ -356,6 +356,27 @@ button:disabled { cursor: not-allowed; }
 .plant figcaption strong { font-size: 1.0625rem; }
 .plant figcaption p { margin: 0.125rem 0 0; color: var(--muted); font-size: 0.9375rem; }
 
+app-activity-seal { display: grid; justify-items: start; gap: 0.75rem; }
+.plant-preview {
+  grid-template-columns: minmax(5rem, 8rem) minmax(0, 1fr);
+  align-items: center;
+  max-inline-size: 28rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--paper);
+}
+.plant-preview .plant-art { min-block-size: 0; padding: 0; background: transparent; }
+.plant-preview .plant-plate { inline-size: 100%; padding: 0; border: 0; background: transparent; }
+.plant-preview svg { display: block; max-block-size: 7rem; }
+.watering-can, .watering-drops { opacity: 0; }
+.reading-rewards { display: grid; gap: 0.375rem; }
+.reading-rewards p { margin: 0; }
+.plant-balance { display: grid; gap: 0.25rem; border-block-start: 1px solid #b4976d; padding-block-start: 0.625rem; }
+.plant-balance p { margin: 0; }
+.plant-balance p:first-child, .reading-fertilizer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.75rem; }
+.reading-fertilizer { margin: 0; }
+.reading-fertilizer span { color: var(--muted); }
+
 .clock { font-size: clamp(2.75rem, 10vw, 4rem); font-variant-numeric: tabular-nums; line-height: 1.2; text-align: center; margin-block: 0.5rem !important; }
 .clock-note { text-align: center; }
 .audio {
@@ -417,6 +438,8 @@ button:disabled { cursor: not-allowed; }
 .settings-group > * { margin: 0; }
 .settings-group + .settings-group { padding-block-start: 1.25rem; border-block-start: 1px solid var(--line); }
 .settings-group h3 { margin-block-start: 0.75rem; }
+.sound-option { display: flex; align-items: center; gap: 0.625rem; min-block-size: var(--tap); }
+.sound-option input { inline-size: 1.25rem; block-size: 1.25rem; margin: 0; accent-color: var(--buckram-deep); }
 
 @media (min-width: 46rem) {
   :root { --gutter: 2rem; }
@@ -444,7 +467,10 @@ button:disabled { cursor: not-allowed; }
   .launch-letter { animation: launch-letter 1ms step-end calc(var(--letter-index) * 64ms) both; }
   .launch-login .launch-letter { animation: none; }
   .screen { animation: screen-fade 180ms var(--ease-out); }
-  .stamp.big { animation: press 180ms var(--ease-out) both; }
+  .stamp.big { animation: press var(--stamp-duration, 180ms) var(--ease-out) both; }
+  .watering-can { transform-box: fill-box; transform-origin: 65% 55%; animation: tilt-can 1080ms var(--ease-out) both; }
+  .watering-drops { animation: water-drops 930ms linear 100ms both; }
+  .plant-growing { transform-box: fill-box; transform-origin: center bottom; animation: sprout 280ms var(--ease-out) both; }
 }
 @media (prefers-reduced-motion: reduce) {
   .launch-intro { display: none; }
@@ -459,6 +485,17 @@ button:disabled { cursor: not-allowed; }
 @keyframes launch-reveal { 0%, 72% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes screen-fade { from { opacity: 0.65; } }
 @keyframes press { from { transform: rotate(var(--tilt)) scale(1.18); opacity: 0.45; } }
+@keyframes tilt-can {
+  0% { opacity: 0; transform: translate(8px, -5px); }
+  18%, 75% { opacity: 1; transform: rotate(-17deg); }
+  100% { opacity: 0; transform: translate(8px, -5px); }
+}
+@keyframes water-drops {
+  0% { opacity: 0; transform: translate(5px, -7px); }
+  16%, 74% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-3px, 5px); }
+}
+@keyframes sprout { from { opacity: 0.45; transform: scaleY(0.9); } }
 
 @media (forced-colors: active) {
   .tabs a[aria-current], .chips input:checked + span { border: 2px solid Highlight; }

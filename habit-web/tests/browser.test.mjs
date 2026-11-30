@@ -209,7 +209,17 @@ test('el teclado conserva el acceso al contenido durante la introducción y las 
 });
 
 test('agrega un libro a mano, lee, sella el volcado y ve su calendario', async t => {
-  const page = await open(t);
+  const page = await open(t, { reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    window.effectDurations = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      window.effectDurations.push(this.buffer.duration);
+      return start.apply(this, args);
+    };
+  });
+  await page.reload();
+  await page.locator('.launch-intro').waitFor({ state: 'detached' });
   await tab(page, 'Biblioteca').click();
   await page.getByLabel('Título, autor o ISBN').fill('Libro de prueba');
   await button(page, 'Agregar "Libro de prueba" igual').click();
@@ -217,6 +227,12 @@ test('agrega un libro a mano, lee, sella el volcado y ve su calendario', async t
 
   await tab(page, 'Hoy').click();
   await button(page, 'Leer "Libro de prueba"').click();
+  await visible(page.getByText('15 min', { exact: true }));
+  await visible(page.getByText('30 min', { exact: true }));
+  const free = page.getByRole('radio', { name: 'Libre', exact: true });
+  await free.check();
+  await visible(page.getByText(/cuenta como dos días de crecimiento/));
+  await visible(page.getByText(/también te da un abono/));
   await button(page, 'Empezar').click();
   await visible(page.getByRole('timer'));
   const music = button(page, 'Música ambiente');
@@ -231,12 +247,20 @@ test('agrega un libro a mano, lee, sella el volcado y ve su calendario', async t
   await music.click();
   await page.waitForFunction(element => !element.paused, audio);
   await button(page, 'Terminé de leer').click();
-  assert.ok(await audio.evaluate(element => element.paused));
   await visible(page.getByRole('heading', { name: 'Volcado', exact: true }).and(page.locator(':focus')));
+  assert.ok(await audio.evaluate(element => element.paused));
   await page.getByLabel(/¿Qué recordás/).fill('Una historia sobre la memoria.');
   await button(page, 'Sellar').click();
   await visible(page.getByText('Sellado', { exact: true }));
   await visible(page.getByText(/Tu primer repaso es el/));
+  const watering = page.locator('.watering-can');
+  await watering.waitFor({ state: 'attached' });
+  assert.equal(await watering.evaluate(element => getComputedStyle(element).animationName), 'tilt-can');
+  assert.equal(await page.locator('.watering-drops path').count(), 3);
+  await visible(page.getByText('Al cierre del día · 1 día de crecimiento'));
+  await page.waitForFunction(() => window.effectDurations.length === 2);
+  const [stamp, water] = await page.evaluate(() => window.effectDurations);
+  assert.ok(stamp < 0.7 && water > 1 && water < 1.4, 'el sello tiene que sonar antes que el riego');
   await button(page, 'Volver a Hoy').click();
 
   await visible(page.getByText('+2 días', { exact: false }));
@@ -279,6 +303,17 @@ test('Ajustes guarda y quita una pausa', async t => {
   await visible(remove);
   await remove.click();
   await visible(page.getByText('Pausa quitada.'));
+});
+
+test('la preferencia de efectos queda guardada en el navegador', async t => {
+  const page = await open(t);
+  await tab(page, 'Ajustes').click();
+  const sound = page.getByRole('checkbox', { name: 'Efectos de sello y riego' });
+  assert.equal(await sound.isChecked(), true);
+  await sound.uncheck();
+  await page.reload();
+  await visible(sound);
+  assert.equal(await sound.isChecked(), false);
 });
 
 test('un pedido que cambia datos sin la cabecera de la web se rechaza', async t => {

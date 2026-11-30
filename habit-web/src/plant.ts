@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { PlantInfo } from './api';
+import { PlantState } from './api';
 
 interface Stroke { d: string; dash?: string; fill?: string }
 
@@ -26,14 +26,17 @@ function leaf(x: number, y: number, angle: number, length: number): string {
   selector: 'app-plant',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <figure class="plant">
+    <figure class="plant" [class.plant-preview]="compact()">
       <div class="plant-art">
-        <img src="/media/library-cover.webp" srcset="/media/library-cover-360.webp 360w, /media/library-cover.webp 720w"
-          sizes="(min-width: 68rem) 24rem, (min-width: 46rem) calc(41.67vw - 4.6875rem), calc(100vw - 4.5rem)"
-          alt="" width="720" height="480" decoding="async">
+        @if (!compact()) {
+          <img src="/media/library-cover.webp" srcset="/media/library-cover-360.webp 360w, /media/library-cover.webp 720w"
+            sizes="(min-width: 68rem) 24rem, (min-width: 46rem) calc(41.67vw - 4.6875rem), calc(100vw - 4.5rem)"
+            alt="" width="720" height="480" decoding="async">
+        }
         <div class="plant-plate" aria-hidden="true">
           <svg viewBox="10 46 180 188" focusable="false">
             <path d="M30 222 H170" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" fill="none" />
+            <g [class.plant-growing]="grown()">
             @if (plant().stage === 'none') {
               <path d="M85 216 Q87 193 111 195 Q111 214 85 216Z M88 214l15-13" fill="none" stroke="var(--sepia)"
                 stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round" />
@@ -50,6 +53,21 @@ function leaf(x: number, y: number, angle: number, length: number): string {
                 <circle r="4" fill="var(--plant-paper)" />
               </g>
             }
+            </g>
+            @if (watering()) {
+              <g transform="translate(4 -22)">
+                <g class="watering-can" stroke="var(--shell)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M171 125c18-10 21 15 4 18M153 120c0-13 15-13 15 0" fill="none" />
+                  <path d="M147 125h30l-2 21q0 6-6 6h-14q-6 0-7-6zM149 140l-22-12-4 6 26 14z" fill="#93ad96" />
+                  <path d="m127 125-6 11M151 128h22" fill="none" />
+                </g>
+              </g>
+              <g class="watering-drops" stroke="#2d6573" stroke-width="2.75" stroke-linecap="round" stroke-dasharray="7 6" fill="none">
+                <path d="M122 133Q106 158 89 200" />
+                <path d="M128 135Q114 162 100 205" />
+                <path d="M134 137Q124 169 114 205" />
+              </g>
+            }
             @if (life() > 1) {
               <g transform="translate(160 82) rotate(-8)" fill="var(--stamp)">
                 <circle r="26" fill="none" stroke="var(--stamp)" stroke-width="2" />
@@ -61,15 +79,29 @@ function leaf(x: number, y: number, angle: number, length: number): string {
           </svg>
         </div>
       </div>
-      <figcaption>
-        <strong>{{ name() }}</strong>
-        @if (caption(); as detail) { <p>{{ detail }}</p> }
-      </figcaption>
+      @if (compact()) {
+        <figcaption role="status">
+          @if (grown()) {
+            <strong>{{ name() }}</strong>
+            <p>Al cierre del día · {{ plant().growthDays }} {{ plant().growthDays === 1 ? 'día de crecimiento' : 'días de crecimiento' }}</p>
+          } @else { <strong>Regando tu planta</strong> }
+        </figcaption>
+      } @else {
+        <figcaption>
+          <strong>{{ name() }}</strong>
+          @if (caption(); as detail) { <p>{{ detail }}</p> }
+        </figcaption>
+      }
     </figure>
   `,
 })
 export class PlantView {
-  readonly plant = input.required<PlantInfo>();
+  readonly plant = input.required<PlantState>();
+  readonly todayDone = input(false);
+  readonly bonusToday = input(false);
+  readonly compact = input(false);
+  readonly watering = input(false);
+  readonly grown = input(false);
 
   readonly life = computed(() => this.plant().lives.length);
   readonly stageIndex = computed(() => Math.max(0, STAGES.indexOf(this.plant().stage)));
@@ -79,12 +111,12 @@ export class PlantView {
 
   readonly caption = computed(() => {
     const plant = this.plant();
-    if (plant.stage === 'none') return plant.todayDone
-      ? 'Al cierre del día aparece tu primera semilla.'
+    if (plant.stage === 'none') return this.todayDone()
+      ? (this.bonusToday() ? 'Al cierre del día aparece tu primer brote.' : 'Al cierre del día aparece tu primera semilla.')
       : 'Tu primer repaso o volcado planta la semilla.';
     if (plant.stage === 'dead') {
       const last = plant.lives[plant.lives.length - 1];
-      return `Vida ${this.life()}, ${last.fulfilledDays} días. Tu próximo día cumplido planta una semilla nueva.`;
+      return `Vida ${this.life()}, ${last.fulfilledDays} ${last.fulfilledDays === 1 ? 'día' : 'días'} de crecimiento. Tu próximo día cumplido planta una semilla nueva.`;
     }
     if (plant.wilt === 0) return this.life() > 1 ? `Vida ${this.life()}` : '';
     const missing = Math.max(1, 3 - plant.recoveryDays);

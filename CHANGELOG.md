@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## [1.2.0] - 2026-11-30
+
+- Temporizadores de 15 y 30 minutos. En modo Libre, una hora con volcado duplica el crecimiento y más de dos horas también da un abono.
+- Hasta tres abonos que protegen la planta automáticamente cuando faltás un día.
+- El sello y el riego tienen efectos de sonido opcionales. La regadera vierte tres chorros y muestra el crecimiento al cierre del día.
+
 ## [1.1.0] - 2026-11-29
 
 - App Android con CapacitorJS. Elegí tu instancia HTTPS desde **Servidor** en el ingreso y guardá la dirección para la próxima vez. El APK firmado se descarga desde GitHub Releases.
@@ -63,6 +69,8 @@ Primera versión de The Dager Habit.
 - Evaluaciones opcionales con IA, descarga de resúmenes y sincronización opcional con NotebookLM Enterprise.
 - Arranque con Docker Compose, CI en GitHub Actions y licencia MIT.
 
+[1.2.0]: https://github.com/matiasdante/dager-habit/releases/tag/v1.2.0
+[1.1.0]: https://github.com/matiasdante/dager-habit/releases/tag/v1.1.0
 [1.0.0]: https://github.com/matiasdante/dager-habit/releases/tag/v1.0.0
 [0.2.0]: https://github.com/matiasdante/dager-habit/releases/tag/v0.2.0
 [0.1.0]: https://github.com/matiasdante/dager-habit/releases/tag/v0.1.0

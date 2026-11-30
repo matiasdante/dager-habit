@@ -195,7 +195,7 @@ internal sealed class ReminderWorker(IServiceScopeFactory scopes, ILogger<Remind
         // Tono neutro: dice qué hay para hacer, sin reproches ni pérdidas.
         var message = due > 0
             ? new PushMessage(due == 1 ? "Tenés 1 repaso" : $"Tenés {due} repasos", "Te lleva un par de minutos.")
-            : new PushMessage("¿10 minutos de lectura?", "Leé un rato y después contá lo que recordás.");
+            : new PushMessage("¿15 minutos de lectura?", "Leé un rato y después contá lo que recordás.");
 
         var keys = await services.GetRequiredService<VapidStore>().GetAsync(cancellation);
         var sender = services.GetRequiredService<IPushSender>();

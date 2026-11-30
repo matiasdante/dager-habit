@@ -25,9 +25,10 @@ Los estados tienen texto y tratamiento visual. Los objetivos táctiles principal
 
 Al cargar la página, el nombre aparece letra por letra en dos líneas. La escritura termina antes del zoom y el fondo se desvanece para revelar la pantalla inicial. La secuencia dura 1,44 s y se cierra también al enfocar un control o presionar Escape. Una vez que el ingreso queda confirmado, se repite el zoom con el nombre completo para revelar la app. La barra queda visible al navegar y solo se funde la vista entrante durante 180 ms. El sello de confirmación se estampa en 180 ms. Con movimiento reducido, la app entra directamente, los cambios de sección son inmediatos y el sello aparece estático.
 
-La planta conserva su dibujo paramétrico y muestra el estado en texto junto a la imagen.
+La planta conserva su dibujo paramétrico y muestra el estado y el saldo de abono en texto. Tras el sello, los tres chorros marcan el riego y aparece el crecimiento que se acredita al cierre del día. Con movimiento reducido se muestra el resultado directo. Los sonidos se pueden apagar en Ajustes.
 
 - `public/media/library-cover*.webp` es una fotografía editorial generada para esta app a partir de una descripción de un libro encuadernado en tela con una hoja seca. Se exportó en dos tamaños WebP, 360 × 240 y 720 × 480. Es decorativa.
 - `public/media/reading-ambience.mp3` es un arreglo instrumental original de 32 segundos, sintetizado localmente. Se reproduce en bucle dentro del temporizador por elección de la persona. El archivo se solicita al reproducir.
+- `public/media/reading-stamp.mp3` y `public/media/plant-watering.mp3` son efectos generados con ElevenLabs. Se solicitan al guardar una actividad con los efectos habilitados.
 
 La [auditoría de UI/UX](../docs/ui-audit.md) registra las comprobaciones y sus límites.
