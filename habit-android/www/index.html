@@ -2,7 +2,8 @@
 <html lang="es-AR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#183d34">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>The Dager Habit</title>
   <link rel="stylesheet" href="server.css">
@@ -12,14 +13,26 @@
   <main>
     <h1 id="welcome" hidden>The Dager Habit</h1>
     <details id="server">
-      <summary>Servidor</summary>
-      <form>
-        <label for="address">URL de tu instancia</label>
-        <input id="address" type="url" inputmode="url" placeholder="https://tuhabit.ejemplo.com" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="300" required>
+      <summary>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v7H4zm0 9h16v7H4zm3-5h1m-1 9h1m4-9h5m-5 9h5"/></svg>
+        <strong>Servidor</strong>
+        <span id="current-server"></span>
+        <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <form novalidate aria-labelledby="connection-title">
+        <h2 id="connection-title">Conectá tu instancia</h2>
+        <div class="field">
+          <label for="address">URL de tu instancia</label>
+          <p id="address-help">Ingresá la dirección HTTPS donde tenés instalada la app.</p>
+          <input id="address" type="url" inputmode="url" enterkeyhint="go" placeholder="https://habit.ejemplo.com"
+            autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="300"
+            aria-describedby="address-help" required>
+          <p id="address-error" role="alert" hidden></p>
+        </div>
+        <p id="feedback" role="status"></p>
         <button type="submit">Conectar</button>
       </form>
     </details>
-    <p id="feedback" role="status"></p>
   </main>
 </body>
 </html>
