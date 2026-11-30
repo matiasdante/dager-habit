@@ -3,16 +3,15 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
-internal sealed record Credentials(string? Username, string? Password);
 internal sealed record LoginRequest(string? Username, string? Password, string? Code);
+internal sealed record InitialPassword(string? Password);
+internal sealed record NewUser(string? Username, string? Password, string? AdminPassword);
 internal sealed record PasswordChange(string? Current, string? Next);
 internal sealed record CodeRequest(string? Code);
 internal sealed record Confirmation(string? Password, string? Code);
-
-/// <summary>Si el acceso con contraseña está activado. Se lee de la base al arrancar y se actualiza al cambiarlo.</summary>
-internal sealed class AuthState { public volatile bool Enabled; }
 
 internal static class Passwords
 {
@@ -110,6 +109,10 @@ internal static class Totp
 internal static partial class AuthEndpoints
 {
     public const string CookieName = "habit_session";
+    private const string SetupCookie = "habit_setup";
+    private const string SetupPath = "/api/auth/bootstrap";
+    private const string InitialUsername = "admin";
+    private static readonly TimeSpan SetupLength = TimeSpan.FromMinutes(5);
     private const int MaxFailures = 5;
     private static readonly TimeSpan Lockout = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan SessionLength = TimeSpan.FromDays(30);
@@ -121,13 +124,31 @@ internal static partial class AuthEndpoints
     private static IResult Invalid(string field, string message) =>
         Results.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });
 
-    /// <summary>Con el acceso activado, devuelve el usuario de la cookie, o null si no hay una sesión vigente.</summary>
+    private static IQueryable<User> PendingOwner(HabitDb db) =>
+        db.Users.Where(user => user.Id == HabitDb.LocalUserId && user.IsAdmin && user.PasswordHash == null);
+
+    // La migración inicial sembraba "local". Solo se renombra esa cuenta si todavía está sin configurar.
+    public static Task NameInitialAdminAsync(HabitDb db) => PendingOwner(db).Where(user => user.Username == "local")
+        .ExecuteUpdateAsync(set => set.SetProperty(user => user.Username, InitialUsername));
+
+    private static ITimeLimitedDataProtector SetupProtector(IDataProtectionProvider protection) =>
+        protection.CreateProtector("habit.initial-password").ToTimeLimitedDataProtector();
+
+    private static bool HasSetupGrant(HttpContext context, IDataProtectionProvider protection)
+    {
+        if (!context.Request.Cookies.TryGetValue(SetupCookie, out var grant) || grant.Length > 512) return false;
+        try { return SetupProtector(protection).Unprotect(grant) == InitialUsername; }
+        catch (CryptographicException) { return false; }
+    }
+
+    /// <summary>Devuelve el usuario de la cookie si tiene contraseña y una sesión vigente.</summary>
     public static async Task<int?> UserFromCookieAsync(HttpContext context, HabitDb db, TimeProvider time)
     {
         if (!context.Request.Cookies.TryGetValue(CookieName, out var token) || token.Length is < 20 or > 100) return null;
         var hash = Sha256(token);
         var now = time.GetUtcNow().UtcDateTime;
-        return await db.LoginSessions.Where(item => item.TokenHash == hash && item.ExpiresAt > now)
+        return await db.LoginSessions.Where(item => item.TokenHash == hash && item.ExpiresAt > now &&
+            db.Users.Any(user => user.Id == item.UserId && user.PasswordHash != null))
             .Select(item => (int?)item.UserId).FirstOrDefaultAsync(context.RequestAborted);
     }
 
@@ -145,48 +166,54 @@ internal static partial class AuthEndpoints
         });
     }
 
-    private static bool IsLocalHost(HttpContext context) => context.Request.Host.Host is "localhost" or "127.0.0.1" or "[::1]" or "::1";
-
     public static void Map(WebApplication app)
     {
-        app.MapGet("/api/auth", async (HttpContext context, AuthState state, HabitDb db, CurrentUser current, CancellationToken cancellation) =>
+        app.MapGet("/api/auth", async (HttpContext context, HabitDb db, CurrentUser current, CancellationToken cancellation) =>
         {
             var user = current.Id == 0 ? null : await db.Users.FirstOrDefaultAsync(item => item.Id == current.Id, cancellation);
             return Results.Ok(new
             {
-                enabled = state.Enabled, signedIn = user is not null, username = user?.Username, isAdmin = user?.IsAdmin ?? false,
-                totpEnabled = user?.TotpEnabled ?? false, https = context.Request.IsHttps, local = IsLocalHost(context)
+                signedIn = user is not null, username = user?.Username, isAdmin = user?.IsAdmin ?? false,
+                totpEnabled = user?.TotpEnabled ?? false, https = context.Request.IsHttps,
+                setupRequired = user is null && await PendingOwner(db).AnyAsync(item => item.Username == InitialUsername, cancellation),
+                localSetup = AppAccess.IsDirectSetup(context.Request)
             });
         });
 
-        app.MapPost("/api/auth/enable", async (HttpContext context, Credentials request, AuthState state, HabitDb db, TimeProvider time,
-            CancellationToken cancellation) =>
+        app.MapPost(SetupPath, async (HttpContext context, InitialPassword request, HabitDb db, TimeProvider time,
+            IDataProtectionProvider protection, CancellationToken cancellation) =>
         {
-            if (!AppAccess.IsBrowserRequest(context)) return Results.StatusCode(403);
-            if (state.Enabled) return Results.Conflict();
-            var username = request.Username?.Trim().ToLowerInvariant();
-            if (username is null || !UsernamePattern().IsMatch(username)) return Invalid("username", "El usuario tiene entre 3 y 32 letras, números, punto, guion o guion bajo.");
+            if (!AppAccess.IsBrowserRequest(context) || !AppAccess.IsDirectSetup(context.Request)) return Results.StatusCode(403);
+            if (!HasSetupGrant(context, protection)) return Results.Unauthorized();
             if (Passwords.Problem(request.Password) is { } problem) return Invalid("password", problem);
-            var owner = await db.Users.FirstAsync(item => item.Id == HabitDb.LocalUserId, cancellation);
-            owner.Username = username;
-            owner.PasswordHash = Passwords.Hash(request.Password!);
-            var settings = await db.Settings.FirstOrDefaultAsync(cancellation);
-            if (settings is null) db.Settings.Add(settings = new AppSettings { Id = 1 });
-            settings.AuthEnabled = true;
-            await db.SaveChangesAsync(cancellation);
-            state.Enabled = true;
-            await SignInAsync(context, db, time, owner.Id);
+            var hash = Passwords.Hash(request.Password!);
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
+            var updated = await PendingOwner(db).Where(item => item.Username == InitialUsername)
+                .ExecuteUpdateAsync(set => set.SetProperty(item => item.PasswordHash, hash), cancellation);
+            if (updated == 0) return Results.Conflict();
+            await db.LoginSessions.Where(item => item.UserId == HabitDb.LocalUserId).ExecuteDeleteAsync(cancellation);
+            await SignInAsync(context, db, time, HabitDb.LocalUserId);
+            await transaction.CommitAsync(cancellation);
+            context.Response.Cookies.Delete(SetupCookie, new CookieOptions { Path = SetupPath, Secure = context.Request.IsHttps });
             return Results.NoContent();
-        });
+        }).RequireRateLimiting("login");
 
-        app.MapPost("/api/auth/login", async (HttpContext context, LoginRequest request, AuthState state, HabitDb db, TimeProvider time,
+        app.MapPost("/api/auth/login", async (HttpContext context, LoginRequest request, HabitDb db, TimeProvider time,
             IDataProtectionProvider protection, CancellationToken cancellation) =>
         {
             if (!AppAccess.IsBrowserRequest(context)) return Results.StatusCode(403);
-            if (!state.Enabled) return Results.Conflict();
             var now = time.GetUtcNow();
             var username = request.Username?.Trim().ToLowerInvariant() ?? "";
             var user = await db.Users.FirstOrDefaultAsync(item => item.Username == username, cancellation);
+            if (user is { Id: HabitDb.LocalUserId, IsAdmin: true, PasswordHash: null } && username == InitialUsername &&
+                string.IsNullOrEmpty(request.Password) && AppAccess.IsDirectSetup(context.Request))
+            {
+                context.Response.Cookies.Append(SetupCookie, SetupProtector(protection).Protect(InitialUsername, SetupLength), new CookieOptions
+                {
+                    HttpOnly = true, SameSite = SameSiteMode.Strict, Secure = context.Request.IsHttps, Path = SetupPath, MaxAge = SetupLength
+                });
+                return Results.Ok(new { requires = "password" });
+            }
             if (user?.LockedUntil > now.UtcDateTime) return Results.Json(new { title = "Demasiados intentos. Esperá unos minutos." }, statusCode: 429);
 
             var passwordOk = Passwords.Verify(request.Password ?? "", user?.PasswordHash) && user is not null;
@@ -198,7 +225,7 @@ internal static partial class AuthEndpoints
             }
             if (!passwordOk || !codeOk)
             {
-                if (user is not null)
+                if (user?.PasswordHash is not null)
                 {
                     user.FailedLogins++;
                     if (user.FailedLogins >= MaxFailures) (user.LockedUntil, user.FailedLogins) = (now.UtcDateTime.Add(Lockout), 0);
@@ -226,29 +253,20 @@ internal static partial class AuthEndpoints
         });
 
         app.MapPost("/api/auth/password", async (HttpContext context, PasswordChange request, HabitDb db, CurrentUser current,
-            CancellationToken cancellation) =>
+            TimeProvider time, CancellationToken cancellation) =>
         {
             if (!AppAccess.IsBrowserRequest(context)) return Results.StatusCode(403);
             var user = await db.Users.FirstAsync(item => item.Id == current.Id, cancellation);
             if (!Passwords.Verify(request.Current ?? "", user.PasswordHash)) return Invalid("current", "La contraseña actual no coincide.");
             if (Passwords.Problem(request.Next) is { } problem) return Invalid("next", problem);
-            user.PasswordHash = Passwords.Hash(request.Next!);
-            await db.SaveChangesAsync(cancellation);
-            return Results.NoContent();
-        }).RequireRateLimiting("login");
-
-        app.MapPost("/api/auth/disable", async (HttpContext context, Confirmation request, AuthState state, HabitDb db, CurrentUser current,
-            TimeProvider time, IDataProtectionProvider protection, CancellationToken cancellation) =>
-        {
-            if (!AppAccess.IsBrowserRequest(context)) return Results.StatusCode(403);
-            var user = await db.Users.FirstAsync(item => item.Id == current.Id, cancellation);
-            if (!user.IsAdmin) return Results.StatusCode(403);
-            if (await Confirm(db, user, request, time, protection, cancellation) is { } refused) return refused;
-            (await db.Settings.FirstAsync(cancellation)).AuthEnabled = false;
-            await db.LoginSessions.ExecuteDeleteAsync(cancellation);
-            await db.SaveChangesAsync(cancellation);
-            state.Enabled = false;
-            context.Response.Cookies.Delete(CookieName, new CookieOptions { Path = "/" });
+            var hash = Passwords.Hash(request.Next!);
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
+            var updated = await db.Users.Where(item => item.Id == current.Id && item.PasswordHash == user.PasswordHash)
+                .ExecuteUpdateAsync(set => set.SetProperty(item => item.PasswordHash, hash), cancellation);
+            if (updated == 0) return Results.Conflict();
+            await db.LoginSessions.Where(item => item.UserId == current.Id).ExecuteDeleteAsync(cancellation);
+            await SignInAsync(context, db, time, current.Id);
+            await transaction.CommitAsync(cancellation);
             return Results.NoContent();
         }).RequireRateLimiting("login");
 
@@ -300,19 +318,26 @@ internal static partial class AuthEndpoints
                 ? Results.Ok(await db.Users.OrderBy(item => item.Id).Select(item => new { item.Id, item.Username, item.IsAdmin }).ToListAsync(cancellation))
                 : Results.StatusCode(403));
 
-        app.MapPost("/api/users", async (HttpContext context, Credentials request, HabitDb db, CurrentUser current, AuthState state,
+        app.MapPost("/api/users", async (HttpContext context, NewUser request, HabitDb db, CurrentUser current,
             CancellationToken cancellation) =>
         {
             if (!AppAccess.IsBrowserRequest(context)) return Results.StatusCode(403);
-            if (!state.Enabled || !await db.Users.AnyAsync(item => item.Id == current.Id && item.IsAdmin, cancellation)) return Results.StatusCode(403);
+            var admin = await db.Users.FirstOrDefaultAsync(item => item.Id == current.Id && item.IsAdmin, cancellation);
+            if (admin is null) return Results.StatusCode(403);
+            if (!Passwords.Verify(request.AdminPassword ?? "", admin.PasswordHash))
+                return Invalid("adminPassword", "La contraseña de administración no coincide.");
             var username = request.Username?.Trim().ToLowerInvariant();
             if (username is null || !UsernamePattern().IsMatch(username)) return Invalid("username", "El usuario tiene entre 3 y 32 letras, números, punto, guion o guion bajo.");
             if (Passwords.Problem(request.Password) is { } problem) return Invalid("password", problem);
             if (await db.Users.AnyAsync(item => item.Username == username, cancellation)) return Results.Conflict();
             db.Users.Add(new User { Username = username, PasswordHash = Passwords.Hash(request.Password!) });
-            await db.SaveChangesAsync(cancellation);
+            try { await db.SaveChangesAsync(cancellation); }
+            catch (DbUpdateException error) when (error.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 })
+            {
+                return Results.Conflict();
+            }
             return Results.NoContent();
-        });
+        }).RequireRateLimiting("login");
     }
 
     /// <summary>Operaciones delicadas: piden la contraseña y, si hay segundo factor, también el código.</summary>
@@ -362,6 +387,7 @@ internal static class Cli
         Directory.CreateDirectory(dataPath);
         await using var db = new HabitDb(new DbContextOptionsBuilder<HabitDb>().UseSqlite(HabitDb.ConnectionString(dataPath)).Options, new CurrentUser());
         await db.Database.MigrateAsync();
+        await AuthEndpoints.NameInitialAdminAsync(db);
         var user = await db.Users.FirstOrDefaultAsync(item => item.Username == username.Trim().ToLowerInvariant());
         if (user is null)
         {

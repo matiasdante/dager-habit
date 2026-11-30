@@ -32,14 +32,14 @@ public sealed class PushApiFactory : ApiFactory
     });
 }
 
-public sealed class PushTests : IDisposable
+public sealed class PushTests : IAsyncLifetime
 {
     private readonly PushApiFactory factory = new();
-    private readonly HttpClient client;
+    private HttpClient client = null!;
     private ReminderWorker Worker => new(factory.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<ReminderWorker>.Instance);
 
-    public PushTests() => client = factory.CreateClient();
-    public void Dispose() => factory.Dispose();
+    public async Task InitializeAsync() => client = await factory.CreateAuthenticatedClientAsync();
+    public Task DisposeAsync() { factory.Dispose(); return Task.CompletedTask; }
 
     private Task<HttpResponseMessage> Send(HttpMethod method, string url, object? body = null, bool browser = true)
     {

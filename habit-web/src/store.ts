@@ -40,12 +40,28 @@ export class Store {
   readonly activeBook = computed(() => this.books().find(book =>
     !book.archived && (book.totalPages === null || (book.page ?? 0) < book.totalPages)) ?? null);
 
-  /** Si el acceso con contraseña está activado y no hay sesión, la web muestra el ingreso en vez de los datos. */
   async start() {
+    this.loaded.set(false);
+    this.failed.set('');
     try { this.auth.set(await call<AuthState>('GET', '/api/auth')); }
-    catch { this.failed.set('No pude conectarme con el servidor. Revisá tu conexión.'); this.loaded.set(true); return; }
+    catch {
+      this.auth.set(null);
+      this.clearData();
+      this.failed.set('No pude conectarme con el servidor. Revisá tu conexión.');
+      this.loaded.set(true);
+      return;
+    }
     if (this.auth()?.signedIn) { await this.refresh(); await this.adoptDeviceZone(); }
-    else { this.failed.set(''); this.loaded.set(true); }
+    else { this.clearData(); this.loaded.set(true); }
+  }
+
+  private clearData() {
+    this.flow.set(null);
+    this.me.set(null);
+    this.books.set([]);
+    this.plant.set(null);
+    this.reviews.set(null);
+    this.pauses.set([]);
   }
 
   async refresh() {
@@ -60,6 +76,7 @@ export class Store {
       if (error instanceof ApiError && error.status === 401) {
         // La sesión venció: se vuelve al ingreso.
         this.auth.update(state => state && { ...state, signedIn: false });
+        this.clearData();
         this.failed.set('');
       } else this.failed.set('No pude cargar tus datos. Revisá la conexión y probá de nuevo.');
     }

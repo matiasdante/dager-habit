@@ -2,13 +2,13 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 
-public sealed class ImportTests : IDisposable
+public sealed class ImportTests : IAsyncLifetime
 {
     private readonly SessionApiFactory factory = new();
-    private readonly HttpClient client;
+    private HttpClient client = null!;
 
-    public ImportTests() => client = factory.CreateClient();
-    public void Dispose() => factory.Dispose();
+    public async Task InitializeAsync() => client = await factory.CreateAuthenticatedClientAsync();
+    public Task DisposeAsync() { factory.Dispose(); return Task.CompletedTask; }
 
     private Task<HttpResponseMessage> Import(object body, bool browser = true)
     {

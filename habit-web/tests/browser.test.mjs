@@ -12,13 +12,15 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-// Con HABIT_TEST_BASE_URL se prueba un servidor que ya está corriendo y no se simula Open Library.
+// HABIT_TEST_BASE_URL requiere una instancia local descartable con la cuenta inicial pendiente.
 const external = process.env.HABIT_TEST_BASE_URL;
+const adminPassword = 'clave de pruebas admin';
 let upstream;
 let api;
 let browser;
 let directory;
 let baseUrl = external;
+let adminStorage;
 
 function fixture(request, response) {
   const url = new URL(request.url, 'http://localhost');
@@ -84,14 +86,50 @@ const button = (page, name) => page.getByRole('button', { name, exact: true });
 const tab = (page, name) => page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name, exact: true });
 const visible = locator => locator.waitFor({ state: 'visible' });
 
-async function open(t, options = {}) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block', ...options });
+async function configureAdmin() {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(7000);
+    await page.goto(baseUrl + '/');
+    await page.locator('.launch-intro').waitFor({ state: 'detached' });
+    await visible(page.getByRole('heading', { name: 'Ingresar', exact: true }));
+    assert.equal(await page.getByLabel('Usuario', { exact: true }).inputValue(), 'admin');
+    assert.equal(await page.getByLabel('Contraseña', { exact: true }).inputValue(), '');
+    assert.equal((await page.request.get(baseUrl + '/api/books')).status(), 401);
+    await button(page, 'Ingresar').click();
+    await visible(page.getByRole('heading', { name: 'Elegí la contraseña de admin' }));
+    assert.equal((await page.request.get(baseUrl + '/api/books')).status(), 401);
+    await page.getByLabel(/Contraseña nueva/).first().fill(adminPassword);
+    await page.getByLabel('Repetí la contraseña nueva').fill('una clave diferente');
+    await button(page, 'Guardar contraseña e ingresar').click();
+    await visible(page.getByText('Las contraseñas no coinciden.'));
+    await page.getByLabel('Repetí la contraseña nueva').fill(adminPassword);
+    await button(page, 'Guardar contraseña e ingresar').click();
+    const zoom = page.locator('.launch-login');
+    await visible(zoom);
+    assert.equal(await zoom.locator('.launch-wordmark').evaluate(element => getComputedStyle(element).animationName), 'launch-zoom');
+    await zoom.waitFor({ state: 'detached' });
+    await visible(page.getByRole('heading', { name: 'Hoy', exact: true }));
+    return await context.storageState();
+  } finally { await context.close(); }
+}
+
+function administratorStorage() { return adminStorage ??= configureAdmin(); }
+
+async function open(t, { signedIn = true, ...options } = {}) {
+  const storageState = signedIn ? await administratorStorage() : undefined;
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block', storageState, ...options });
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(7000);
   await page.goto(baseUrl + '/');
   return page;
 }
+
+test('el primer ingreso obliga a elegir una contraseña y hace zoom al abrir la app', async () => {
+  await administratorStorage();
+});
 
 test('Hoy abre en 390 px con la ficha, una sola acción y objetivos de 44 px', async t => {
   const page = await open(t);
@@ -271,28 +309,36 @@ test('trae un respaldo de la versión anterior y avisa cuánto importó', async 
   await visible(page.getByText('Ese archivo no es un respaldo válido.'));
 });
 
-test('activa el acceso con contraseña, vuelve a ingresar y lo desactiva', async t => {
-  const page = await open(t);
-  await tab(page, 'Ajustes').click();
-  await page.getByLabel('Usuario', { exact: true }).fill('matias');
-  await page.getByLabel(/Contraseña \(10/).fill('una clave larga');
-  await button(page, 'Activar el acceso con contraseña').click();
-  await visible(page.getByText('Listo: desde ahora hace falta ingresar.'));
-
-  await button(page, 'Cerrar sesión').click();
-  await visible(page.getByRole('heading', { name: 'Ingresar' }));
-  await page.getByLabel('Usuario').fill('matias');
-  await page.getByLabel('Contraseña').fill('clave equivocada');
+test('Ajustes confirma la contraseña de admin y el usuario nuevo puede ingresar', async t => {
+  const page = await open(t, { signedIn: false });
+  await page.getByLabel('Usuario', { exact: true }).fill('admin');
+  await page.getByLabel('Contraseña', { exact: true }).fill('clave equivocada');
   await button(page, 'Ingresar').click();
   await visible(page.getByRole('alert').filter({ hasText: 'Usuario o contraseña incorrectos.' }));
-  await page.getByLabel('Contraseña').fill('una clave larga');
+  await page.getByLabel('Contraseña', { exact: true }).fill(adminPassword);
   await button(page, 'Ingresar').click();
   await visible(page.getByRole('heading', { name: 'Hoy', exact: true }));
+  assert.equal(await page.locator('.launch-login').count(), 0);
 
   await page.reload();
   await visible(page.getByRole('heading', { name: 'Hoy', exact: true }));
   await tab(page, 'Ajustes').click();
-  await page.getByLabel('Contraseña', { exact: true }).fill('una clave larga');
-  await button(page, 'Desactivar el acceso con contraseña').click();
-  await visible(page.getByText('El acceso volvió a ser abierto.'));
+  await page.getByLabel('Usuario nuevo').fill('ana');
+  await page.getByLabel('Contraseña inicial').fill('clave de lectura de ana');
+  const validate = page.getByLabel('Tu contraseña de administración');
+  await validate.fill('clave equivocada');
+  await button(page, 'Crear persona').click();
+  await visible(page.getByText('La contraseña de administración no coincide.'));
+  await validate.fill(adminPassword);
+  await button(page, 'Crear persona').click();
+  await visible(page.getByText('Creé la persona.'));
+  await button(page, 'Cerrar sesión').click();
+  await visible(page.getByRole('heading', { name: 'Ingresar' }));
+  assert.equal((await page.request.get(baseUrl + '/api/books')).status(), 401);
+  await page.getByLabel('Usuario', { exact: true }).fill('ana');
+  await page.getByLabel('Contraseña', { exact: true }).fill('clave de lectura de ana');
+  await button(page, 'Ingresar').click();
+  await visible(button(page, 'Agregar un libro'));
+  await tab(page, 'Ajustes').click();
+  assert.equal(await button(page, 'Crear persona').count(), 0);
 });

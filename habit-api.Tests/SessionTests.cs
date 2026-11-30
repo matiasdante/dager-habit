@@ -61,7 +61,7 @@ public sealed class SessionApiTests(SessionApiFactory factory) : IClassFixture<S
     {
         var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };
         if (browser) request.Headers.Add("X-Habit-Request", "1");
-        return await factory.CreateClient().SendAsync(request);
+        return await (await factory.CreateAuthenticatedClientAsync()).SendAsync(request);
     }
 
     private async Task<JsonElement> Json(HttpResponseMessage response) => await response.Content.ReadFromJsonAsync<JsonElement>();

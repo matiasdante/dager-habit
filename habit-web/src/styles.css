@@ -437,10 +437,12 @@ button:disabled { cursor: not-allowed; }
 
 @media (prefers-reduced-motion: no-preference) {
   .primary, .secondary, .audio { transition: transform 150ms var(--ease-out); }
-  .launch-intro { --launch-duration: 1440ms; }
-  .launch-intro::before { animation: launch-reveal var(--launch-duration) linear both; }
-  .launch-wordmark { animation: launch-zoom var(--launch-duration) var(--ease-out) both; }
+  .launch-intro { --launch-duration: 1440ms; --launch-delay: 0ms; }
+  .launch-login { --launch-delay: -920ms; }
+  .launch-intro::before { animation: launch-reveal var(--launch-duration) linear var(--launch-delay) both; }
+  .launch-wordmark { animation: launch-zoom var(--launch-duration) var(--ease-out) var(--launch-delay) both; }
   .launch-letter { animation: launch-letter 1ms step-end calc(var(--letter-index) * 64ms) both; }
+  .launch-login .launch-letter { animation: none; }
   .screen { animation: screen-fade 180ms var(--ease-out); }
   .stamp.big { animation: press 180ms var(--ease-out) both; }
 }

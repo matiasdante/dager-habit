@@ -12,7 +12,7 @@ ASP.NET Core 10 sirve la PWA y guarda todo en SQLite con EF Core. Las migracione
    dotnet run --no-launch-profile --urls http://127.0.0.1:5080
    ```
 
-3. Abrí `http://127.0.0.1:5080/`.
+3. Abrí `http://127.0.0.1:5080/`. En una base nueva, ingresá como `admin` con la contraseña vacía y elegí una antes de acceder a los datos.
 
 Para desarrollar la interfaz, `npm start` ejecuta Angular en el puerto 4200 y redirige `/api/` a `127.0.0.1:5080`. Las pruebas están en `habit-api.Tests`: `dotnet test habit-api.Tests`.
 
@@ -28,7 +28,7 @@ Para desarrollar la interfaz, `npm start` ejecuta Angular en el puerto 4200 y re
 
 ## Endpoints
 
-Todo pedido que cambia datos lleva la cabecera `X-Habit-Request: 1`. Con el acceso activado, todo `/api` salvo `GET /api/auth` y `POST /api/auth/login` exige una sesión.
+Todo pedido que cambia datos lleva la cabecera `X-Habit-Request: 1`. Las rutas de datos bajo `/api` exigen la cookie de sesión. `GET /api/auth` informa el estado del acceso. El primer `POST /api/auth/login` de `admin` con contraseña vacía, desde la dirección local directa, devuelve `requires: "password"` y una cookie de configuración de cinco minutos. `POST /api/auth/bootstrap` recibe `password` y emite una sesión una vez elegida la contraseña. El alta por `POST /api/users` requiere una sesión administradora y los campos `username`, `password` y `adminPassword`.
 
 | Ruta | Para qué |
 | --- | --- |
@@ -38,7 +38,7 @@ Todo pedido que cambia datos lleva la cabecera `X-Habit-Request: 1`. Con el acce
 | `POST /api/sessions`, `POST /api/sessions/{id}/finish`, `GET /api/sessions/{id}` | Sesión de lectura y volcado. |
 | `GET /api/reviews`, `POST /api/sessions/{id}/review` | Repasos que vencen y respuesta (`remembered`). |
 | `GET /api/plant`, `GET/POST /api/pauses`, `DELETE /api/pauses/{id}` | Planta y pausas. |
-| `GET /api/auth`, `POST /api/auth/{enable,login,logout,password,disable}`, `POST /api/auth/totp/{setup,confirm,disable}`, `GET/POST /api/users` | Acceso con contraseña, segundo factor y personas. |
+| `GET /api/auth`, `POST /api/auth/{login,bootstrap,logout,password}`, `POST /api/auth/totp/{setup,confirm,disable}`, `GET/POST /api/users` | Ingreso, contraseña inicial, segundo factor y personas. |
 | `GET /api/push/key`, `POST /api/push/{subscribe,unsubscribe,test}` | Avisos. |
 | `POST /api/import` | Importa el respaldo de la versión anterior (hasta 5 MB). |
 

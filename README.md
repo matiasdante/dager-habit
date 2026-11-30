@@ -10,7 +10,7 @@
 [![CI](https://github.com/matiasdante/dager-habit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/matiasdante/dager-habit/actions/workflows/ci.yml?query=branch%3Amain)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-f4c430?style=flat-square)](LICENSE)
 
-[Inicio rápido](#inicio-rápido) | [Cómo funciona](#cómo-funciona) | [Acceso y avisos](#acceso-y-avisos) | [Preguntas frecuentes](#preguntas-frecuentes) | [Contribuir](CONTRIBUTING.md) | [Cambios](CHANGELOG.md)
+[Inicio rápido](#inicio-rápido) | [Android](#android) | [Cómo funciona](#cómo-funciona) | [Acceso y avisos](#acceso-y-avisos) | [Preguntas frecuentes](#preguntas-frecuentes) | [Contribuir](CONTRIBUTING.md) | [Cambios](CHANGELOG.md)
 
 </div>
 
@@ -24,7 +24,17 @@ docker compose up --build --wait
 
 Abrí [http://localhost:8080](http://localhost:8080). Si el puerto está ocupado, definí `HABIT_PORT` en un archivo `.env` en la raíz. Para apagarla, ejecutá `docker compose down`; tus datos quedan en el volumen `data`.
 
-No necesita claves ni cuentas. Es una app para vos y tu servidor: una sola base SQLite, sin servicios de terceros más que la búsqueda de libros.
+En una instalación nueva, entrá desde esa dirección con el usuario `admin` y dejá la contraseña vacía. Elegí una contraseña de al menos 10 caracteres para abrir la app. Si actualizás una instalación que ya tenía una contraseña, usá tus credenciales actuales.
+
+Las cuentas son locales y los datos se guardan en SQLite en tu servidor.
+
+## Android
+
+1. Descargá `the-dager-habit.apk` desde [GitHub Releases](https://github.com/matiasdante/dager-habit/releases/latest) e instalalo en Android 7 o posterior.
+2. En la app, desplegá **Servidor**, ingresá la URL HTTPS de tu instancia (por ejemplo, `https://thedagerhabit.matutev.com.ar`) y tocá **Conectar**. Usá la URL raíz y un certificado que Android acepte.
+3. Iniciá sesión con tu cuenta. La URL queda guardada en el teléfono. Si querés cambiarla, cerrá sesión y volvé a abrir **Servidor** en la pantalla de ingreso.
+
+El APK usa CapacitorJS 8 y muestra la misma web de tu servidor. Si el WebView de tu teléfono no ofrece escaneo, podés escribir el ISBN. Para recibir recordatorios web, usá la PWA en un navegador compatible.
 
 ## Cómo funciona
 
@@ -38,7 +48,7 @@ La web es una PWA en Angular 22 que podés instalar desde el navegador. La API e
 
 ## Acceso y avisos
 
-**Contraseña y segundo factor.** Al inicio la app está abierta: cualquiera que llegue a su dirección ve tus datos, y **Ajustes** te lo avisa si entrás desde otra dirección. Para cerrarla, activá el acceso en **Ajustes**: elegís usuario y contraseña (10 caracteres o más) y conservás tus datos. Podés sumar un segundo factor con Bitwarden, Google Authenticator u otra app de códigos: ingresás la clave que te muestra la app y guardás los diez códigos de recuperación. La administración puede crear más personas, cada una con sus propios datos.
+**Cuentas y segundo factor.** La app siempre requiere iniciar sesión. En **Ajustes > Acceso > Personas**, la administración puede crear cuentas con sus propios datos. Para confirmar el alta se pide la contraseña de la cuenta administradora. También podés activar un segundo factor con Bitwarden, Google Authenticator u otra app de códigos. Guardá los diez códigos de recuperación que muestra la app.
 
 Si perdés el acceso, restablecelo desde el servidor, sin correo:
 
@@ -50,7 +60,7 @@ Genera una contraseña nueva, quita el segundo factor y cierra las sesiones.
 
 **Recordatorios.** Un aviso por día a la hora que elijas, solo si hay algo para hacer y todavía no cumpliste el día: "Tenés 2 repasos" o "¿10 minutos de lectura?". Se activan en **Ajustes**.
 
-**HTTPS.** Los avisos y el ingreso fuera de tu equipo necesitan HTTPS. Publicá la app detrás de un servidor web o proxy inverso con un certificado que tu navegador acepte, o entrá por una VPN que te lo ofrezca. Un certificado autofirmado no alcanza en la mayoría de los celulares para recibir avisos. Si el proxy termina el HTTPS, tiene que enviar `X-Forwarded-Proto`. Sin HTTPS, la contraseña viaja sin cifrar y la app te lo avisa.
+**HTTPS.** Configurá la contraseña inicial desde `localhost` antes de entrar por un proxy. Mantené el puerto del contenedor publicado en loopback. Si usás un proxy inverso, conservá el host público y enviá `X-Forwarded-Proto`. Usá un certificado que tu navegador acepte para proteger el ingreso y recibir avisos fuera de tu equipo.
 
 ## Configuración
 
@@ -80,5 +90,17 @@ Los libros se buscan en Open Library y, si configurás la clave, en Google Books
 ## Desarrollo
 
 La [guía de contribución](CONTRIBUTING.md) explica cómo correr la web y la API por separado, probar cambios y abrir un PR. El modelo de datos está en [docs/database.md](docs/database.md) y la guía de la API en [habit-api/README.md](habit-api/README.md). El proyecto usa la [licencia MIT](LICENSE).
+
+Para compilar Android, instalá Node.js 26, JDK 21 y Android SDK 36. Desde la raíz del repositorio:
+
+```sh
+cd habit-android
+npm ci
+npm run sync
+cd android
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+```
+
+En Windows, usá `gradlew.bat`. El APK de desarrollo queda en `habit-android/android/app/build/outputs/apk/debug/`. GitHub Actions compila Android en cada PR. Al subir un tag `vX.Y.Z`, firma el APK con `ANDROID_KEYSTORE_B64` (PKCS#12 en base64 con alias `dager-habit`) y `ANDROID_KEYSTORE_PASSWORD`, verifica la firma y publica el APK y su SHA-256 en Releases.
 
 El proyecto toma como punto de partida las ideas de Dot Dager sobre lectura y estudio. [Cómo recordar todo lo que leés](https://www.youtube.com/watch?v=6Xij6NcnqLc)

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>The Dager Habit</title>
+  <link rel="stylesheet" href="server.css">
+  <script src="server.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1 id="welcome" hidden>The Dager Habit</h1>
+    <details id="server">
+      <summary>Servidor</summary>
+      <form>
+        <label for="address">URL de tu instancia</label>
+        <input id="address" type="url" inputmode="url" placeholder="https://tuhabit.ejemplo.com" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="300" required>
+        <button type="submit">Conectar</button>
+      </form>
+    </details>
+    <p id="feedback" role="status"></p>
+  </main>
+</body>
+</html>

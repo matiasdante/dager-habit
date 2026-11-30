@@ -179,7 +179,7 @@ public sealed class BookApiTests(BookApiFactory factory) : IClassFixture<BookApi
 
     private async Task<JsonElement> Add(object body)
     {
-        var response = await factory.CreateClient().SendAsync(Json(HttpMethod.Post, "/api/books", body));
+        var response = await (await factory.CreateAuthenticatedClientAsync()).SendAsync(Json(HttpMethod.Post, "/api/books", body));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return await response.Content.ReadFromJsonAsync<JsonElement>();
     }
@@ -192,7 +192,7 @@ public sealed class BookApiTests(BookApiFactory factory) : IClassFixture<BookApi
         Assert.Equal("Complete", book.GetProperty("metadataStatus").GetString());
         Assert.True(book.GetProperty("hasCover").GetBoolean());
 
-        var cover = await factory.CreateClient().GetAsync($"/api/books/{book.GetProperty("id").GetInt32()}/cover");
+        var cover = await (await factory.CreateAuthenticatedClientAsync()).GetAsync($"/api/books/{book.GetProperty("id").GetInt32()}/cover");
         Assert.Equal("image/jpeg", cover.Content.Headers.ContentType?.MediaType);
         Assert.Equal(BookApiFactory.Jpeg, await cover.Content.ReadAsByteArrayAsync());
     }
@@ -221,14 +221,14 @@ public sealed class BookApiTests(BookApiFactory factory) : IClassFixture<BookApi
         var book = await Add(new { title = "Libro que nadie conoce" });
         Assert.Equal("Pending", book.GetProperty("metadataStatus").GetString());
         Assert.Equal("Autor no informado", book.GetProperty("author").GetString());
-        var cover = await factory.CreateClient().GetAsync($"/api/books/{book.GetProperty("id").GetInt32()}/cover");
+        var cover = await (await factory.CreateAuthenticatedClientAsync()).GetAsync($"/api/books/{book.GetProperty("id").GetInt32()}/cover");
         Assert.Equal(HttpStatusCode.NotFound, cover.StatusCode);
     }
 
     [Fact]
     public async Task RejectsInvalidDuplicatedAndNonBrowserRequests()
     {
-        var client = factory.CreateClient();
+        var client = await factory.CreateAuthenticatedClientAsync();
         Assert.Equal(HttpStatusCode.Forbidden, (await client.SendAsync(Json(HttpMethod.Post, "/api/books", new { title = "X" }, browser: false))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(Json(HttpMethod.Post, "/api/books", new { title = "" }))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(Json(HttpMethod.Post, "/api/books", new { title = "X", isbn = "9788437604948" }))).StatusCode);
@@ -243,7 +243,7 @@ public sealed class BookApiTests(BookApiFactory factory) : IClassFixture<BookApi
     [Fact]
     public async Task EditsThePageAndArchivesWithinTheBookLimits()
     {
-        var client = factory.CreateClient();
+        var client = await factory.CreateAuthenticatedClientAsync();
         var id = (await Add(new { title = "Con páginas", totalPages = 200 })).GetProperty("id").GetInt32();
 
         Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(Json(HttpMethod.Patch, $"/api/books/{id}", new { page = 201 }))).StatusCode);
@@ -262,9 +262,9 @@ public sealed class BookApiTests(BookApiFactory factory) : IClassFixture<BookApi
     {
         factory.Source.Hits.Clear();
         factory.Source.Hits.Add(new BookInfo("Ficciones", "Jorge Luis Borges"));
-        var hits = await factory.CreateClient().GetFromJsonAsync<JsonElement[]>("/api/books/search?q=ficciones");
+        var hits = await (await factory.CreateAuthenticatedClientAsync()).GetFromJsonAsync<JsonElement[]>("/api/books/search?q=ficciones");
         Assert.Equal("Ficciones", hits!.Single().GetProperty("title").GetString());
-        Assert.Equal(HttpStatusCode.BadRequest, (await factory.CreateClient().GetAsync("/api/books/search?q=a")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await (await factory.CreateAuthenticatedClientAsync()).GetAsync("/api/books/search?q=a")).StatusCode);
     }
 
     [Fact]

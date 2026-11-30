@@ -23,7 +23,7 @@ Los estados tienen texto y tratamiento visual. Los objetivos táctiles principal
 
 ## Movimiento y medios
 
-Al cargar la página, el nombre aparece letra por letra en dos líneas. La escritura termina antes del zoom y el fondo se desvanece para revelar la app. La secuencia dura 1,44 s y se cierra también al enfocar un control o presionar Escape. La barra queda visible al navegar y solo se funde la vista entrante durante 180 ms. El sello de confirmación se estampa en 180 ms. Con movimiento reducido, la app entra directamente, los cambios de sección son inmediatos y el sello aparece estático.
+Al cargar la página, el nombre aparece letra por letra en dos líneas. La escritura termina antes del zoom y el fondo se desvanece para revelar la pantalla inicial. La secuencia dura 1,44 s y se cierra también al enfocar un control o presionar Escape. Una vez que el ingreso queda confirmado, se repite el zoom con el nombre completo para revelar la app. La barra queda visible al navegar y solo se funde la vista entrante durante 180 ms. El sello de confirmación se estampa en 180 ms. Con movimiento reducido, la app entra directamente, los cambios de sección son inmediatos y el sello aparece estático.
 
 La planta conserva su dibujo paramétrico y muestra el estado en texto junto a la imagen.
 

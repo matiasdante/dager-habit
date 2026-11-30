@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## [1.1.0] - 2026-11-29
+
+- App Android con CapacitorJS. Elegí tu instancia HTTPS desde **Servidor** en el ingreso y guardá la dirección para la próxima vez. El APK firmado se descarga desde GitHub Releases.
+- Ingreso obligatorio. En instalaciones nuevas, configurá la contraseña de `admin` desde `localhost` para habilitar el acceso. Las instalaciones que ya tenían contraseña conservan sus credenciales.
+- La administración puede crear cuentas separadas desde **Ajustes > Acceso > Personas**, confirmando su contraseña.
+
 ## [1.0.0] - 2026-11-28
 
 Rediseño completo: de una app que vivía en el navegador a un monolito propio (ASP.NET Core 10, SQLite y Angular 22) que registra una sesión en segundos.
