@@ -40,10 +40,11 @@ Confirmado para la v1:
 - Gamificación con una sola planta personal, apagable desde Ajustes. Se marchita de forma progresiva durante 4 días sin actividad, con el deterioro visible cada día, y muere el quinto. Si la persona retoma el hábito, planta una semilla nueva y la app conserva un registro visible de esa recuperación como marca de resiliencia. Mientras la planta se marchita, 3 días seguidos de hábito recuperado la devuelven al estado óptimo. Un día cuenta como cumplido si la persona hace un repaso o un volcado. Los días sin repasos pendientes tienen una regla propia para no castigar sin motivo. Hay una pausa manual por viaje o enfermedad que congela la planta.
 - En lectura libre con volcado, una hora duplica el crecimiento de ese día y más de dos horas también da un abono. Cada recompensa se acredita una vez por fecha local. Se guardan hasta tres abonos y cada uno protege automáticamente una falta.
 - Sección de configuración.
+- Repaso de memoria opcional antes de leer, con hasta tres preguntas de opción múltiple basadas en volcados propios. El proveedor se configura por cuenta.
 
-Se descarta: NotebookLM y la pantalla Resúmenes, la matriz de ocho proveedores de IA con su cupo global y el token manual de la API.
+Se descarta: NotebookLM, la pantalla Resúmenes, el cupo global de IA y el token manual de la API.
 
-Fuera de la v1 y a repensar: IA como ayuda opcional (v2), horario inteligente que aprende cuándo lee la persona (v2; los eventos de lectura se registran desde el primer día), envoltorio nativo.
+Fuera de la v1 y a repensar: horario inteligente que aprende cuándo lee la persona (v2; los eventos de lectura se registran desde el primer día).
 
 Sin decidir: fuentes de metadatos y su orden (Open Library no cubre todo el catálogo; candidatos Google Books, Hardcover, escaneo de ISBN), cómo se ve la marca de resiliencia, si un certificado autofirmado permite push en celulares (hay que probarlo en un dispositivo real), recuperación de contraseña sin correo, migración de los datos actuales de IndexedDB, zona horaria por persona en lugar de Buenos Aires fijo.
 

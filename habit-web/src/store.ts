@@ -6,7 +6,7 @@ export type Tab = 'today' | 'library' | 'settings';
 export type Flow = { kind: 'read'; bookId?: number } | { kind: 'review'; sessionId?: number } | null;
 
 export const TAB_LINKS: Record<Tab, string> = { today: '#hoy', library: '#biblioteca', settings: '#ajustes' };
-export const SETTINGS_SECTIONS = ['habito', 'avisos', 'cuenta', 'datos'] as const;
+export const SETTINGS_SECTIONS = ['habito', 'avisos', 'ia', 'cuenta', 'datos'] as const;
 export type SettingsSection = typeof SETTINGS_SECTIONS[number];
 
 function currentSettingsSection(): SettingsSection | null {

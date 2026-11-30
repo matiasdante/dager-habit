@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, WritableSignal, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { call } from './api';
 import { Access } from './access';
+import { AiSettings } from './ai-settings';
 import { Backups } from './backups';
 import { FieldFeedback, FormFeedback, FormNotice } from './form-feedback';
 import { Reminders } from './reminders';
@@ -10,13 +11,14 @@ import { SETTINGS_SECTIONS, SettingsSection, Store, addDays, shortDay } from './
 const SECTION_COPY: Record<SettingsSection, { title: string; description: string; icon: string }> = {
   habito: { title: 'Hábito', description: 'Pausas, plantas y zona horaria', icon: 'M12 20V9m0 5Q5 14 5 6q7 0 7 8m0 2q7 0 7-8-7 0-7 8M7 20h10' },
   avisos: { title: 'Avisos y sonido', description: 'Recordatorios y efectos de la app', icon: 'M9 18h6m-5 2a2 2 0 004 0M5 16h14l-2-3V9a5 5 0 00-10 0v4z' },
+  ia: { title: 'Repaso con IA', description: 'Preguntas diarias y proveedor', icon: 'M5 4h14v16H5zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 1-1 1.7m0 3h.01' },
   cuenta: { title: 'Cuenta y acceso', description: 'Sesión, contraseña y personas', icon: 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m12-13a4 4 0 11-8 0 4 4 0 018 0z' },
   datos: { title: 'Datos y respaldo', description: 'Copias, importación y privacidad', icon: 'M4 4h16v5H4zm2 5v11h12V9m-9 4h6' },
 };
 
 @Component({
   selector: 'app-settings',
-  imports: [Access, Backups, Reminders, FieldFeedback, FormNotice],
+  imports: [Access, AiSettings, Backups, Reminders, FieldFeedback, FormNotice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section id="ajustes" class="workspace-page settings" [class.settings-detail]="store.settingsSection()" aria-labelledby="settings-title">
@@ -105,12 +107,13 @@ const SECTION_COPY: Record<SettingsSection, { title: string; description: string
               <app-reminders class="ficha settings-card" />
               <section class="ficha settings-card">
                 <h3>Sonido</h3>
-                <label class="sound-option">
+                <label class="check-option">
                   <input type="checkbox" [checked]="sounds.enabled()" (change)="sounds.setEnabled($any($event.target).checked)">
-                  Efectos de sello y riego
+                  Efectos de sello, riego y repaso
                 </label>
               </section>
             }
+            @case ('ia') { <app-ai-settings class="ficha settings-card" /> }
             @case ('cuenta') { <app-access class="settings-content-stack" /> }
             @case ('datos') {
               @if (store.me()?.isAdmin) { <app-backups class="settings-content-stack" /> }

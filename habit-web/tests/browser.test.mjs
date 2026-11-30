@@ -200,7 +200,10 @@ test('el teclado conserva el acceso al contenido durante la introducción y las 
   for (const name of ['Biblioteca', 'Ajustes', 'Hoy']) {
     await tab(page, name).click();
     await visible(page.getByRole('heading', { name, exact: true }));
-    assert.equal(await page.locator('.screen').evaluate(element => getComputedStyle(element).animationName), 'screen-fade');
+    assert.deepEqual(await page.locator('.screen').evaluate(element => {
+      const style = getComputedStyle(element);
+      return [style.animationName, style.animationDuration];
+    }), ['screen-fade', '0.3s']);
     assert.equal(await page.locator('.launch-intro').count(), 0);
   }
   await page.reload();
@@ -346,7 +349,7 @@ test('la preferencia de efectos queda guardada en el navegador', async t => {
   const page = await open(t);
   await tab(page, 'Ajustes').click();
   await settingsLink(page, 'Avisos y sonido').click();
-  const sound = page.getByRole('checkbox', { name: 'Efectos de sello y riego' });
+  const sound = page.getByRole('checkbox', { name: 'Efectos de sello, riego y repaso' });
   assert.equal(await sound.isChecked(), true);
   await sound.uncheck();
   await page.reload();

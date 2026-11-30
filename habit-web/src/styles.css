@@ -443,6 +443,66 @@ app-form-notice p, .draft-note p { margin: 0; }
 .draft-note { display: grid; gap: 0.625rem; }
 .draft-note .primary { justify-self: start; }
 
+app-daily-quiz { display: grid; gap: 0.875rem; }
+app-daily-quiz > * { margin: 0; }
+app-daily-quiz > .link { justify-self: center; }
+.quiz-status { display: flex; justify-content: space-between; gap: 0.75rem; }
+.quiz-status p { margin: 0; }
+.quiz-count { color: var(--muted); font-size: 0.9375rem; }
+.quiz-timer { block-size: 0.5rem; overflow: hidden; border-radius: 0.25rem; background: var(--manila); }
+.quiz-timer-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--buckram-deep);
+  transform: scaleX(var(--timer-step));
+  transform-origin: left center;
+}
+.quiz-timer-ending { background: var(--stamp); }
+@media (prefers-reduced-motion: no-preference) {
+  .quiz-timer-fill { animation: quiz-drain linear both; }
+}
+@keyframes quiz-drain {
+  from { transform: scaleX(var(--timer-start)); }
+  to { transform: scaleX(0); }
+}
+.quiz-fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.quiz-prompt {
+  inline-size: 100%;
+  padding: 1rem;
+  border-radius: 0.625rem;
+  background: var(--manila);
+  font: 700 clamp(1.25rem, 1.05rem + 0.8vw, 1.55rem)/1.2 var(--mono);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.quiz-choices { display: grid; gap: 0.5rem; margin-block-start: 0.75rem; }
+.quiz-choice {
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-block-size: var(--tap);
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--control-line);
+  border-radius: 0.625rem;
+  background: var(--bone);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.quiz-choice input { inline-size: 1.125rem; block-size: 1.125rem; margin: 0; accent-color: var(--buckram-deep); }
+.quiz-choice small { grid-column: 2; color: var(--buckram-deep); font-weight: 700; }
+.quiz-choice:has(input:focus-visible) { outline: 3px solid var(--buckram-deep); outline-offset: 2px; }
+.quiz-choice.quiz-selected { border-color: var(--buckram-deep); background: var(--manila); }
+.quiz-choice.quiz-correct { border-color: var(--buckram-deep); background: color-mix(in srgb, var(--buckram) 14%, var(--bone)); }
+.quiz-choice.quiz-answered { cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .quiz-choice:not(.quiz-answered):hover { border-color: var(--buckram-deep); }
+}
+.quiz-explanation { display: grid; gap: 0.25rem; }
+.quiz-explanation p, .ai-disable p { margin: 0; }
+.ai-disable { display: grid; gap: 0.625rem; }
+
 .settings-nav, .settings-content-stack { display: grid; gap: 0.75rem; min-inline-size: 0; }
 .settings-link {
   display: grid;
@@ -491,8 +551,8 @@ app-form-notice p, .draft-note p { margin: 0; }
   .settings-link:hover { background: var(--bone); }
   .settings-link[aria-current]:hover { background: var(--manila); }
 }
-.sound-option { display: flex; align-items: center; gap: 0.625rem; min-block-size: var(--tap); }
-.sound-option input { inline-size: 1.25rem; block-size: 1.25rem; margin: 0; accent-color: var(--buckram-deep); }
+.check-option { display: flex; align-items: center; gap: 0.625rem; min-block-size: var(--tap); }
+.check-option input { flex: none; inline-size: 1.25rem; block-size: 1.25rem; margin: 0; accent-color: var(--buckram-deep); }
 
 @media (min-width: 46rem) {
   :root { --gutter: 2rem; }
@@ -518,7 +578,8 @@ app-form-notice p, .draft-note p { margin: 0; }
   .launch-wordmark { animation: launch-zoom var(--launch-duration) var(--ease-out) var(--launch-delay) both; }
   .launch-letter { animation: launch-letter 1ms step-end calc(var(--letter-index) * 64ms) both; }
   .launch-login .launch-letter { animation: none; }
-  .screen { animation: screen-fade 180ms var(--ease-out); }
+  .screen { animation: screen-fade var(--screen-duration, 180ms) var(--ease-out); }
+  .tab-screen { --screen-duration: 300ms; --screen-opacity: 0.24; }
   .stamp.big { animation: press var(--stamp-duration, 180ms) var(--ease-out) both; }
   .watering-can { transform-box: fill-box; transform-origin: 65% 55%; animation: tilt-can 1080ms var(--ease-out) both; }
   .watering-drops { animation: water-drops 930ms linear 100ms both; }
@@ -535,7 +596,7 @@ app-form-notice p, .draft-note p { margin: 0; }
   100% { transform: scale(3.4); opacity: 0; }
 }
 @keyframes launch-reveal { 0%, 72% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes screen-fade { from { opacity: 0.65; } }
+@keyframes screen-fade { from { opacity: var(--screen-opacity, 0.65); } to { opacity: 1; } }
 @keyframes press { from { transform: rotate(var(--tilt)) scale(1.18); opacity: 0.45; } }
 @keyframes tilt-can {
   0% { opacity: 0; transform: translate(8px, -5px); }

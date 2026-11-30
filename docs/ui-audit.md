@@ -53,6 +53,22 @@ En Ajustes se agruparon Hábito, Avisos y sonido, Cuenta y acceso, y Datos y res
 - Se descargó la copia SQLite desde los ajustes móviles y se verificó que el horario y la frecuencia sobrevivan a una recarga. Los formularios vinculan errores a su campo, anuncian el resultado y tienen foco visible. [Vercel Web Interface Guidelines](https://vercel.com/design/guidelines)
 - Se guardaron y desactivaron recordatorios en Chromium. Las pruebas del servidor cubren el intervalo y la cancelación tras guardar una lectura. La entrega física de push en Android queda pendiente de prueba.
 
+### Repaso con IA y fundido entre secciones
+
+| Revisión | Evidencia |
+| --- | --- |
+| Impeccable | El detector devolvió cero hallazgos en los componentes y estilos modificados. La pregunta sobre manila dio 10,71:1 y el texto de las opciones sobre hueso, 14,62:1. |
+| Wondel · heurísticas UX | La selección se puede corregir antes de responder. El resultado identifica en texto la opción correcta y explica por qué. La opción de omitir está disponible durante la espera y ante fallas. |
+| Design Taste · layout | Cero hallazgos en el repaso a 320 y 390 px, incluidos resultado y error. A 1440 px detectó que el título de ajustes arranca en x=496. Coincide con el borde de la ficha porque pertenece a la columna junto al índice. |
+| Vercel · interacción | Controles de respuesta de al menos 44 px, radio nativo operable con flechas, foco visible y error de URL vinculado al campo. Los resultados se anuncian y el foco llega al siguiente paso. |
+| Google · diseño web moderno | El fundido usa `opacity` durante 300 ms y deja la navegación visible. Con movimiento reducido, el cambio es inmediato. Las opciones envuelven el texto en una columna móvil. |
+
+Se probó el recorrido en Chromium a 320, 390 y 1440 px con notas ficticias y un proveedor local simulado. Quedan fuera de esta comprobación un lector de pantalla, un Android físico y las cuentas reales de los proveedores.
+
+El temporizador se verificó en Chromium con una cuenta atrás completa, recarga, tres ritmos de tic y una sola campana. A 320 px, el movimiento reducido conserva los segundos y actualiza la barra por pasos. El aviso de vencimiento y la opción correcta se muestran en texto. El límite se puede desactivar desde Ajustes antes de empezar. [WCAG 2.2 · Tiempo ajustable](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html)
+
+[Vercel Web Interface Guidelines](https://vercel.com/design/guidelines) · [Google Modern Web Guidance sobre movimiento](https://developer.chrome.com/docs/modern-web-guidance/guides/ui-behaviors/motion)
+
 ## Design Taste
 
 **GATE: OPEN 18 (rounds used up)**. Sin exenciones configuradas. Se aplicaron la alineación de bordes, una paleta compartida, una imagen propia en contexto y un gesto breve de entrada. El sello es el momento de confirmación del producto.

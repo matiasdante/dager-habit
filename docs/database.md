@@ -4,6 +4,8 @@ SQLite en `habit.db`, dentro de `HABIT_DATA_DIR` (en Docker, el volumen `/app/da
 
 Toda tabla de datos personales lleva `UserId`. `HabitDb` aplica un filtro global por la persona autenticada en la petición.
 
+`AiPreferences` guarda el proveedor por cuenta y cifra la clave con Data Protection. `MemoryQuizzes` conserva el último repaso de cada persona. `Questions` queda vacío si la persona lo omitió ese día. Al desactivar el repaso se borran ambas filas.
+
 El usuario inicial (`Id = 1`) conserva sus datos y pasa a llamarse `admin` si todavía carece de contraseña. El primer ingreso emite una cookie de configuración limitada. La sesión normal se crea al guardar la contraseña. Las cuentas ya configuradas conservan su nombre y su contraseña. Las tablas de acceso se consultan antes de identificar a la persona. Las claves de Data Protection viven en `keys/` dentro de `HABIT_DATA_DIR` y se usan para leer el secreto TOTP y validar la cookie de configuración.
 
 La planta no tiene tabla propia: sale de recorrer `DayRecords` en orden (`PlantEngine.Fold`), y cada vida y su marca de resiliencia se derivan de ese historial. Los días se cierran al consultar la planta y quedan guardados, así archivar un libro después no borra una falta.
@@ -20,6 +22,26 @@ erDiagram
     ReadingSessions ||--o{ ReviewAttempts : "se repasa en"
     Users ||--o{ ReviewAttempts : "responde"
     Users ||--o{ ActivityEvents : "registra"
+    Users ||--o| AiPreferences : "configura"
+    Users ||--o| MemoryQuizzes : "responde"
+
+    AiPreferences {
+        INTEGER UserId PK,FK
+        TEXT Provider "id del proveedor"
+        TEXT Model "id del modelo"
+        TEXT BaseUrl "URL base opcional"
+        TEXT ProtectedKey "clave cifrada opcional"
+        INTEGER UseTimer "límite por pregunta, activo por defecto"
+    }
+
+    MemoryQuizzes {
+        INTEGER UserId PK,FK
+        TEXT Day "día local"
+        TEXT Questions "preguntas y respuestas en JSON"
+        INTEGER Answered "respuestas registradas"
+        INTEGER Correct "respuestas correctas"
+        INTEGER DeadlineUtcMs "vencimiento en milisegundos Unix de la pregunta abierta"
+    }
 
     ReadingSessions {
         INTEGER Id PK "NOT NULL"

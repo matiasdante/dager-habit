@@ -19,6 +19,10 @@ Directory.CreateDirectory(dataPath);
 builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<UserClock>();
+builder.Services.AddSingleton<AiProviders>();
+builder.Services.AddSingleton<QuizGeneration>();
+builder.Services.AddHttpClient<AiQuestions>()
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false });
 builder.Services.AddScoped<VapidStore>();
 builder.Services.AddSingleton<IPushSender, WebPushSender>();
 builder.Services.AddHostedService<ReminderWorker>();
@@ -82,6 +86,9 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    options.AddPolicy("quiz", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.RequestServices.GetRequiredService<CurrentUser>().Id,
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 6, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -160,13 +167,16 @@ AuthEndpoints.Map(app);
 PushEndpoints.Map(app);
 Importer.Map(app);
 BackupEndpoints.Map(app);
+AiEndpoints.Map(app);
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/api/me", async (HabitDb db, CurrentUser current, CancellationToken cancellation) =>
 {
     var me = await db.Users.Where(user => user.Id == current.Id)
-        .Select(user => new { user.Id, user.Username, user.IsAdmin, user.TimeZone, user.ReminderMinute, user.ReminderRepeats, user.ReminderInterval, Devices = db.Devices.Count() })
+        .Select(user => new { user.Id, user.Username, user.IsAdmin, user.TimeZone, user.ReminderMinute, user.ReminderRepeats, user.ReminderInterval,
+            Devices = db.Devices.Count(), AiEnabled = db.AiPreferences.Any() })
         .SingleAsync(cancellation);
-    return Results.Ok(new { me.Id, me.Username, me.IsAdmin, me.TimeZone, ReminderTime = PushEndpoints.Format(me.ReminderMinute), me.ReminderRepeats, me.ReminderInterval, me.Devices });
+    return Results.Ok(new { me.Id, me.Username, me.IsAdmin, me.TimeZone, ReminderTime = PushEndpoints.Format(me.ReminderMinute),
+        me.ReminderRepeats, me.ReminderInterval, me.Devices, me.AiEnabled });
 });
 app.MapPut("/api/me/time-zone", async (HttpContext context, TimeZoneChange change, HabitDb db, CurrentUser current,
     CancellationToken cancellation) =>

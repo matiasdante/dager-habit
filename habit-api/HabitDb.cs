@@ -174,6 +174,8 @@ internal sealed class HabitDb(DbContextOptions<HabitDb> options, CurrentUser cur
     public DbSet<ReadingSession> Sessions => Set<ReadingSession>();
     public DbSet<ReviewAttempt> Attempts => Set<ReviewAttempt>();
     public DbSet<ActivityEvent> Activity => Set<ActivityEvent>();
+    public DbSet<AiPreference> AiPreferences => Set<AiPreference>();
+    public DbSet<MemoryQuiz> MemoryQuizzes => Set<MemoryQuiz>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -216,6 +218,24 @@ internal sealed class HabitDb(DbContextOptions<HabitDb> options, CurrentUser cur
             attempt.HasQueryFilter(item => item.UserId == current.Id);
             attempt.HasOne<User>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
             attempt.HasOne<ReadingSession>().WithMany().HasForeignKey(item => item.SessionId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        model.Entity<AiPreference>(preference =>
+        {
+            preference.HasKey(item => item.UserId);
+            preference.HasQueryFilter(item => item.UserId == current.Id);
+            preference.HasOne<User>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
+            preference.Property(item => item.Provider).HasMaxLength(24);
+            preference.Property(item => item.Model).HasMaxLength(160);
+            preference.Property(item => item.BaseUrl).HasMaxLength(400);
+            preference.Property(item => item.UseTimer).HasDefaultValue(true);
+        });
+
+        model.Entity<MemoryQuiz>(quiz =>
+        {
+            quiz.HasKey(item => item.UserId);
+            quiz.HasQueryFilter(item => item.UserId == current.Id);
+            quiz.HasOne<User>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // Las tablas de acceso no llevan filtro por persona: se consultan antes de saber quién es la persona.

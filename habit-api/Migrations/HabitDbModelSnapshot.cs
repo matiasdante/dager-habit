@@ -49,6 +49,38 @@ namespace Habit.Api.Migrations
                     b.ToTable("Activity");
                 });
 
+            modelBuilder.Entity("AiPreference", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("BaseUrl")
+                        .HasMaxLength(400)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProtectedKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("UseTimer")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("AiPreferences");
+                });
+
             modelBuilder.Entity("AppSettings", b =>
                 {
                     b.Property<int>("Id")
@@ -196,6 +228,31 @@ namespace Habit.Api.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("LoginSessions");
+                });
+
+            modelBuilder.Entity("MemoryQuiz", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Answered")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Correct")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("DeadlineUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Questions")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("MemoryQuizzes");
                 });
 
             modelBuilder.Entity("PauseRange", b =>
@@ -442,6 +499,15 @@ namespace Habit.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("AiPreference", b =>
+                {
+                    b.HasOne("User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Book", b =>
                 {
                     b.HasOne("User", null)
@@ -461,6 +527,15 @@ namespace Habit.Api.Migrations
                 });
 
             modelBuilder.Entity("LoginSession", b =>
+                {
+                    b.HasOne("User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MemoryQuiz", b =>
                 {
                     b.HasOne("User", null)
                         .WithMany()
