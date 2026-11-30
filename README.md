@@ -4,7 +4,9 @@
 
 **Un hábito de lectura que cuesta segundos: leé, contá lo que recordás y repasalo cuando toca. Una planta crece con vos.**
 
-<img src="docs/media/hoy.png" alt="Pantalla Hoy con el botón para repasar, una lámina de la planta y el calendario con sellos" width="300">
+<img src="docs/media/showcase-desktop.gif" alt="Demostración de escritorio: agregá un libro, guardá un volcado y regá tu planta" width="896">
+
+[También disponible en Android](#android)
 
 [![Versión](https://img.shields.io/github/v/release/matiasdante/dager-habit?style=flat-square)](https://github.com/matiasdante/dager-habit/releases)
 [![CI](https://github.com/matiasdante/dager-habit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/matiasdante/dager-habit/actions/workflows/ci.yml?query=branch%3Amain)
@@ -60,7 +62,7 @@ docker compose exec app dotnet Habit.Api.dll reset-password <usuario>
 
 Genera una contraseña nueva, quita el segundo factor y cierra las sesiones.
 
-**Recordatorios.** Un aviso por día a la hora que elijas, solo si hay algo para hacer y todavía no cumpliste el día. Por ejemplo, «Tenés 2 repasos» o «¿15 minutos de lectura?». Se activan en **Ajustes**.
+**Recordatorios.** En **Ajustes > Avisos y sonido** elegí la hora local del primer aviso, hasta dos repeticiones y un intervalo de 30 minutos, 1 hora o 2 horas. La app solo avisa si hay algo pendiente. Cuando guardás la lectura o completás un repaso, se frenan los avisos de ese día. Desde ahí también podés desactivarlos. Para ver mensajes como «🌱 ¿Un rato para leer?» en Android, instalá la PWA desde un navegador compatible y activá **Recibir en este dispositivo**.
 
 **HTTPS.** Configurá la contraseña inicial desde `localhost` antes de entrar por un proxy. Mantené el puerto del contenedor publicado en loopback. Si usás un proxy inverso, conservá el host público y enviá `X-Forwarded-Proto`. Usá un certificado que tu navegador acepte para proteger el ingreso y recibir avisos fuera de tu equipo.
 
@@ -79,7 +81,9 @@ Los libros se buscan en Open Library y, si configurás la clave, en Google Books
 
 ## Preguntas frecuentes
 
-**¿Dónde quedan mis datos?** En la base SQLite del volumen `data` (`habit.db`), junto con las portadas y las claves que cifran el segundo factor. Respaldá esa carpeta entera: sin las claves, el segundo factor deja de poder leerse.
+**¿Dónde quedan mis datos?** En `habit.db`, la base SQLite del volumen `data`. Desde **Ajustes > Datos y respaldo**, la administración puede descargar esa base en un archivo `.sqlite` o programar una copia diaria o semanal. Los horarios automáticos usan UTC. El servidor mantiene la última copia en `backups/automatic.sqlite`, dentro del mismo volumen.
+
+**¿Cómo recupero una copia SQLite?** Detené la app y mové `habit.db` a un lugar seguro, junto con `habit.db-wal` y `habit.db-shm` si existen. Usá la copia como `habit.db` en el directorio de datos y volvé a levantar la app. Conservá `keys/` para que el segundo factor y los avisos sigan funcionando, y `covers/` para mantener las portadas descargadas. El archivo SQLite incluye los datos de todas las cuentas del servidor. Guardalo en un lugar privado y fuera del volumen si querés cubrir la pérdida del disco.
 
 **¿Vengo de la versión anterior?** Exportá el respaldo desde ella e importalo en **Ajustes**, sección *Respaldo de la versión anterior*. Traemos tus libros y tus sesiones cerradas, con el volcado y las preguntas del examen. Los repasos arrancan de nuevo, repartidos en la próxima semana. La IA, NotebookLM y el token de la app ya no existen.
 
