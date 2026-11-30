@@ -260,7 +260,13 @@ test('agrega un libro a mano, lee, sella el volcado y ve su calendario', async t
   await button(page, 'Retomar volcado').click();
   assert.equal(await page.getByLabel(/¿Qué recordás/).inputValue(), 'Una historia sobre la memoria.');
   assert.equal(await page.getByLabel(/Hasta qué página/).inputValue(), '12');
-  await button(page, 'Sellar').click();
+  let allowSave;
+  const pendingSave = new Promise(resolve => { allowSave = resolve; });
+  await page.route('**/api/sessions/*/finish', async route => { await pendingSave; await route.continue(); }, { times: 1 });
+  try {
+    await button(page, 'Sellar').click();
+    assert.equal(await page.getByLabel(/¿Qué recordás/).evaluate(field => field.readOnly), true);
+  } finally { allowSave(); }
   await visible(page.getByText('Sellado', { exact: true }));
   await visible(page.getByText(/Tu primer repaso es el/));
   const watering = page.locator('.watering-can');

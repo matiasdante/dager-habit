@@ -31,14 +31,14 @@ type Step = 'setup' | 'reading' | 'recall' | 'done';
             </div>
           }
           <label class="field">Libro
-            <select (change)="bookId.set(+$any($event.target).value)">
+            <select (change)="bookId.set(+$any($event.target).value)" [disabled]="busy()">
               @for (book of books(); track book.id) { <option [value]="book.id" [selected]="book.id === bookId()">{{ book.title }}</option> }
             </select>
           </label>
           <fieldset class="chips" [attr.aria-describedby]="minutes() ? null : 'reading-rewards'">
             <legend>¿Cuánto vas a leer?</legend>
             @for (option of options; track option.label) {
-              <label><input type="radio" name="minutes" [checked]="minutes() === option.value" (change)="minutes.set(option.value)">
+              <label><input type="radio" name="minutes" [checked]="minutes() === option.value" (change)="minutes.set(option.value)" [disabled]="busy()">
                 <span>{{ option.label }}</span></label>
             }
           </fieldset>
@@ -75,11 +75,11 @@ type Step = 'setup' | 'reading' | 'recall' | 'done';
           <div class="field">
             <label for="reading-recall">¿Qué recordás de lo que leíste?</label>
             <span id="recall-help" class="hint">{{ draftStored() ? 'El borrador se guarda en este dispositivo.' : 'El borrador queda abierto en esta visita.' }}</span>
-            <textarea id="reading-recall" aria-describedby="recall-help" [value]="recall()" (input)="editRecall($any($event.target).value)" rows="7" maxlength="5000"
+            <textarea id="reading-recall" aria-describedby="recall-help" [value]="recall()" (input)="editRecall($any($event.target).value)" [readOnly]="busy()" rows="7" maxlength="5000"
               placeholder="Con tus palabras, sin ordenar nada."></textarea>
           </div>
           <label class="field small">Hasta qué página llegaste (opcional)
-            <input type="number" inputmode="numeric" min="0" [max]="book()?.totalPages ?? 100000" [value]="pageTo()" (input)="editPage($any($event.target).value)">
+            <input type="number" inputmode="numeric" min="0" [max]="book()?.totalPages ?? 100000" [value]="pageTo()" (input)="editPage($any($event.target).value)" [readOnly]="busy()">
           </label>
           @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
           @if (missingSession() && book()) {
@@ -90,7 +90,7 @@ type Step = 'setup' | 'reading' | 'recall' | 'done';
           @if (confirmDiscard()) {
             <p class="hint">Si lo descartás, perdés el texto y la página que anotaste.</p>
             <div class="pair">
-              <button type="button" class="secondary" (click)="discardDraft()">Descartar borrador</button>
+              <button type="button" class="secondary" (click)="discardDraft()" [disabled]="busy()">Descartar borrador</button>
               <button type="button" class="link" (click)="confirmDiscard.set(false)">Conservar borrador</button>
             </div>
           }
@@ -233,6 +233,7 @@ export class Read implements OnDestroy {
   }
 
   protected discardDraft() {
+    if (this.busy()) return;
     this.store.updateDraft(this.draftOwner, null);
     this.confirmDiscard.set(false);
     if (this.step() === 'recall') void this.store.close();
